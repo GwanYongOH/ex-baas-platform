@@ -12,7 +12,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ex-BaaS 통합 플랫폼</title>
 <link rel="stylesheet" href="../offline/assets/leaflet.css?v=c02c12fe">
-<link rel="stylesheet" href="../offline/assets/style.css?v=e634a1ea">
+<link rel="stylesheet" href="../offline/assets/style.css?v=1d6acc46">
 </head>
 <body>
 
@@ -75,6 +75,16 @@
         <h3>선택 휴게소의 현재 상태</h3>
         <div class="wd-target" id="lv-site-name"></div>
         <div class="cap" id="lv-site-cap"></div>
+        <div id="lv-site-sum">
+          <div class="sub-h">전체 충전기 상태 구성</div>
+          <div class="legend" id="lv-sum-lg"></div>
+          <div id="lv-sum-bar"></div>
+          <div class="sub-h">바로 이용할 수 있는 충전기가 없는 휴게소</div>
+          <div id="lv-sum-full"></div>
+          <div class="sub-h">통신 이상, 운영 중지, 점검 중, 상태 미확인 충전기가 있는 휴게소</div>
+          <div id="lv-sum-etc"></div>
+          <div class="hint" id="lv-sum-note"></div>
+        </div>
         <div id="lv-site-body">
           <div class="grid g-5 mt" id="lv-site-kpi"></div>
           <div class="sub-h">충전기별 현재 상태</div>
@@ -129,6 +139,11 @@
           <div class="cap">관측 기간 일평균 기준</div>
           <div class="tbl-wrap"><table class="tbl" id="ov-dtbl"></table></div>
         </div>
+        <div class="card mt">
+          <h3>본부별 첨두 평균 대기 구간</h3>
+          <div class="cap" id="ov-hq-cap"></div>
+          <div id="ov-hq"></div>
+        </div>
       </div>
     </div>
     <div class="card mt" id="ov-chg-card">
@@ -178,6 +193,7 @@
   <section class="page" id="p-user">
     <div class="page-h"><h2>이용자 모델</h2><span class="desc">방문 예정 일시의 휴게소 충전기 이용률과 평균 대기시간 예측</span></div>
     <div class="grid g-side">
+      <div>
       <div class="card ctl-panel">
         <div class="ctl-t">예측 조건</div>
         <div class="ctl"><label for="u-route">노선</label><select id="u-route"></select></div>
@@ -194,6 +210,12 @@
           <div class="seg" id="u-gr"><button data-v="none" class="on">관측 기준</button><button data-v="보수">보수</button><button data-v="중립">중립</button><button data-v="긍정">긍정</button></div>
           <div class="hint" id="u-grinfo"></div>
         </div>
+      </div>
+      <div class="card mt">
+        <div class="ctl-t">선택 휴게소 개요</div>
+        <table class="kv" id="u-info"></table>
+        <div class="hint" id="u-info-note"></div>
+      </div>
       </div>
       <div>
         <div class="grid g-4" id="u-kpi"></div>
@@ -229,10 +251,17 @@
       </div>
     </div>
     <div class="grid g-ops mt">
+      <div>
       <div class="card">
         <div class="card-h"><h3>휴게소별 진단표</h3><div><span class="cap" id="o-count"></span> <button class="btn" id="o-csv">CSV 내려받기</button></div></div>
         <div class="cap">충전기·필요 기수·증설 소요의 단위는 기임. 열 제목을 누르면 정렬되며, 행을 누르면 오른쪽에 상세 진단이 표시됨</div>
         <div class="tbl-wrap tall"><table class="tbl" id="o-tbl"></table></div>
+      </div>
+      <div class="card mt">
+        <h3>본부별 요약</h3>
+        <div class="cap" id="o-hqsum-cap"></div>
+        <div class="tbl-wrap"><table class="tbl" id="o-hqsum"></table></div>
+      </div>
       </div>
       <div class="card" id="o-detail"></div>
     </div>
@@ -242,6 +271,7 @@
   <section class="page" id="p-pol">
     <div class="page-h"><h2>정책가 모델</h2><span class="desc">전기차 보급과 교체형 전기차 수요 전망 시나리오에 따른 충전기·교환소 소요 산정</span></div>
     <div class="grid g-side">
+      <div>
       <div class="card ctl-panel">
         <div class="ctl-t">수요 조건</div>
         <div class="ctl">
@@ -273,6 +303,13 @@
         </div>
         <div class="ctl" id="p-th-box"><label for="p-th">배치 기준(첨두 교환 수요)</label><select id="p-th"></select></div>
         <button class="btn" id="p-reset">기본값 복원</button>
+      </div>
+      <div class="card mt">
+        <div class="ctl-t">연도별 설비 소요</div>
+        <div class="cap" id="p-stage-cap"></div>
+        <div class="tbl-wrap"><table class="tbl tbl-sm" id="p-stage"></table></div>
+        <div class="hint" id="p-stage-note"></div>
+      </div>
       </div>
       <div>
         <div class="grid g-3" id="p-kpi"></div>
@@ -324,23 +361,23 @@
 <!-- 자료 -->
 <script src="../offline/data/data.js?v=068b5247"></script>
 <script src="../offline/data/site_week.js?v=77b1b279"></script>
-<script src="../offline/data/charger_state.js?v=3b18a3de"></script>
+<script src="../offline/data/charger_state.js?v=1667cff1"></script>
 <script src="../offline/data/geo.js?v=e926ef2a"></script>
 <!-- 설정, 계산, 공통 도구 -->
-<script src="../offline/js/config.js?v=d96208a1"></script>
-<script src="js/live_config.js?v=ee1c8a44"></script>
+<script src="../offline/js/config.js?v=7e518ca4"></script>
+<script src="js/live_config.js?v=853a9a0d"></script>
 <script src="../offline/js/engine.js?v=b44602bf"></script>
-<script src="../offline/js/ui.js?v=a511f140"></script>
+<script src="../offline/js/ui.js?v=de12c594"></script>
 <script src="../offline/js/leaflet.js?v=4c58d6ab"></script>
 <script src="../offline/js/charts.js?v=5d190648"></script>
 <!-- 화면 -->
-<script src="../offline/js/pages/overview.js?v=4727d9c0"></script>
-<script src="../offline/js/pages/user.js?v=ac713651"></script>
-<script src="../offline/js/pages/operator.js?v=84a4ae78"></script>
-<script src="../offline/js/pages/policy.js?v=b565a220"></script>
+<script src="../offline/js/pages/overview.js?v=e3a60d95"></script>
+<script src="../offline/js/pages/user.js?v=f9b9f4d8"></script>
+<script src="../offline/js/pages/operator.js?v=344a00a1"></script>
+<script src="../offline/js/pages/policy.js?v=0aff7fe2"></script>
 <script src="../offline/js/pages/method.js?v=8ebd3b0f"></script>
 <script src="data/live.js"></script>
-<script src="js/live.js?v=feb7ed38"></script>
+<script src="js/live.js?v=a26b0ef0"></script>
 <script src="../offline/js/main.js?v=c9e2698c"></script>
 </body>
 </html>

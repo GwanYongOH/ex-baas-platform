@@ -107,7 +107,7 @@
     const xs = Array.from({length: 48}, (_, i) => i);
     CH.line($('#u-chart'), {
       x: xs, xDomain: [-0.5, 47.5], yDomain: [0, U.niceMax(Math.max(1, Math.max.apply(null, occ), Math.max.apply(null, nat)) * 1.05)],
-      yFmt: v => nf(v * 100) + '%', height: 290, margin: {b: 30},
+      yFmt: v => nf(v * 100) + '%', height: st.chartH || C.USER.chartHeight || 290, margin: {b: 30},
       xTicks: [0, 6, 12, 18, 24, 30, 36, 42].map(i => ({v: i, label: hm(i)})),
       hlines: [{y: 1, label: '설비 용량(이용률 100%)', color: C.COLOR.critical}],
       vlines: [{x: sl, label: '방문 예정 ' + hm(sl), color: C.COLOR.navy, dash: '4 3', dy: 12}],
@@ -136,9 +136,40 @@
       render();
     }));
 
+    siteInfo(site);
+
     const v = D.valid;
     $('#u-note').textContent = '예측 정확도: ' + v.학습기간 + ' 자료로 ' + v.검증기간 + '의 휴게소·시간대별 이용률을 예측한 결과 평균 절대 오차는 ' + nf(v.MAE_계절환산 * 100, 1) +
       '%p로, 휴게소 평균 이용률을 일괄 적용한 경우(' + nf(v.MAE_휴게소평균 * 100, 1) + '%p)보다 작았음.';
+    /* 그림 높이를 왼쪽 열(예측 조건, 선택 휴게소 개요)에 맞춰 두 열 아래 빈 칸을 없앰. 최대 높이는 config.js 의 USER.chartMaxHeight */
+    const base0 = C.USER.chartHeight || 290, ch = U.fitRow($('#p-user .g-side'), $('#u-chart'), base0);
+    const want = ch ? Math.min(ch, C.USER.chartMaxHeight || 480) : null;
+    if (want && want !== (st.chartH || base0)) { st.chartH = want; render(); }
+  }
+
+  /* 선택 휴게소 개요 : 방문 조건과 관계없는 관측 기간 실적과 현행 설비 진단 */
+  let base = null;
+  function siteInfo(site) {
+    const sm = B.chargerSummary(site.name), CS = window.BAAS_CHARGER_STATE;
+    base = base || B.evaluate({});
+    const r = base.rows.find(x => x.site.name === site.name);
+    const pk = dt => {
+      const p = site.prof[dt], v = p.filter(x => x != null && isFinite(x)), m = Math.max.apply(null, v);
+      return hm(p.indexOf(m)) + '(이용률 ' + U.pc(m) + ')';
+    };
+    const rows = [
+      ['노선·방향', site.route + ' ' + site.dir],
+      ['본부', site.hq],
+      ['급속충전기', site.c + '기' + (sm ? '<br><span class="sub">' + sm.typeText + (sm.kwText ? ', 출력 ' + sm.kwText : '') + '</span>' : '')],
+      ['충전기 이용률', '<b>' + U.pc(site.y) + '</b><br><span class="sub">평일 ' + U.pc(site.yDt['평일']) + ', 주말·공휴일 ' + U.pc(site.yDt['주말·공휴일']) + '</span>'],
+      ['첨두 시각', '평일 ' + pk('평일') + '<br>주말·공휴일 ' + pk('주말·공휴일')],
+      ['첨두 평균 대기', r ? '<b>' + U.wFmt(r.W) + '</b> ' + U.bandCell(r.band) : ''],
+      ['점검·통신 이상', sm && sm.share[2] != null ? U.pc(sm.share[2] + sm.share[3]) + '<br><span class="sub">점검·운영 중지 ' + U.pc(sm.share[2]) +
+        ', 통신 이상·상태 미확인 ' + U.pc(sm.share[3]) + '</span>' : '']
+    ];
+    $('#u-info').innerHTML = rows.filter(x => x[1]).map(x => '<tr><th>' + x[0] + '</th><td>' + x[1] + '</td></tr>').join('');
+    $('#u-info-note').textContent = '관측 기간' + (CS ? '(' + U.periodText(CS.period) + ')' : '') + ' 실적이며, 첨두 평균 대기는 현행 충전기 수와 겨울 첨두 기준의 산정값, ' +
+      '점검·통신 이상은 점검·운영 중지와 통신 이상·상태 미확인 회차의 비율(충전기 평균)임';
   }
 
   B.pages['p-user'] = {init, render};

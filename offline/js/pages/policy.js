@@ -114,6 +114,42 @@
     registration();
     swapOutlook();
     table(res);
+    stages();
+  }
+
+  /* 연도별 설비 소요 : 오른쪽 산정과 같은 조건에서 목표 연도만 P.stageYears 의 각 연도로 바꾸어 계산함(시나리오 전망일 때만) */
+  function stages() {
+    const yrs = P.stageYears.filter(y => y >= P.yearFrom && y <= P.yearTo);
+    if (st.dm !== 'reg') {
+      $('#p-stage-cap').textContent = '수요 조건 설정을 시나리오 전망으로 두면 연도별 설비 소요가 표시됨';
+      $('#p-stage').innerHTML = '';
+      $('#p-stage-note').textContent = '';
+      return;
+    }
+    const k = 'swap_' + season();
+    const col = yrs.map(y => {
+      const ym = y * 100 + 12, at = key => E.fcAt(D, st.rs, st.rb, ym, key);
+      const g = B.growthAt(st.rs, ym, st.rb), sw = st.sm === 'scenario' ? (F.scen[st.rs][st.rb][k] ? at(k) : at('swap')) : st.su / 100;
+      return {y, ev: at('ev'), g, sw, a: E.evaluate(D, option({growth: g, swapUniform: sw})).agg};
+    });
+    const wl = st.wmax + '분';
+    const rows = [
+      ['전기차 등록대수(만 대)', c => U.man(c.ev)],
+      ['휴게소 이용 배수(배)', c => nf(1 + c.g, 2)],
+      ['교환 비율', c => nf(c.sw * 100, 1) + '%'],
+      ['평균 대기 ' + wl + ' 이상, 현행 설비(개소)', c => nf(c.a.waitOver)],
+      ['플러그인 단독 증설(기)', c => nf(c.a.addPlug)],
+      ['혼합 확충 추가 충전기(기)', c => nf(c.a.addMixed)],
+      ['교환소(개소)', c => nf(c.a.bss)],
+      ['교환 베이(기)', c => nf(c.a.bays)],
+      ['추가 수전 용량, 혼합(MW)', c => nf(c.a.powerMixed / 1000, 1)]
+    ];
+    const on = y => (y === st.year ? ' class="on"' : '');
+    $('#p-stage-cap').textContent = st.rs + ' 시나리오 ' + st.rb + ', 오른쪽 산정과 같은 설계 조건에서 연도만 바꾼 결과(연말 기준)임';
+    $('#p-stage').innerHTML = '<thead><tr><th>구분</th>' + col.map(c => '<th' + on(c.y) + '>' + c.y + '년</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr><td class="l">' + r[0] + '</td>' + col.map(c => '<td' + on(c.y) + '>' + r[1](c) + '</td>').join('') + '</tr>').join('') + '</tbody>';
+    $('#p-stage-note').textContent = '연도는 방법 및 가정 4번 표와 같으며, 선택한 목표 연도와 같은 열은 음영으로 표시함. ' +
+      (st.sm === 'scenario' ? '교환 비율은 시나리오 전망의 연도별 값이며, 0%인 연도는 교체형 전기차 도입 전이므로 교환소를 두지 않음' : '교환 비율은 입력한 단일 교환 비율을 모든 연도에 적용함');
   }
 
   const introYear = sc => F.def.find(r => r.시나리오 === sc).도입연도;

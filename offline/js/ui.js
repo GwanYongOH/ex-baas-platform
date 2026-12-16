@@ -150,6 +150,46 @@
     const a = fmt(lo), b = fmt(hi);
     return a === b ? a : a + '~' + b;
   };
+  /* 충전기 타입 이름(config.js 의 CHGER_TYPE) */
+  U.chgType = c => (c == null || c === '' ? '확인 불가' : C.CHGER_TYPE[c] || '기타(코드 ' + c + ')');
+  /* 상태 구성 막대 : parts = [{v: 비율(0~1), color, label}] */
+  U.stackBar = parts => '<div class="stk">' + parts.map(p => (p.v > 0 ? '<i style="width:' + (p.v * 100).toFixed(2) + '%;background:' + p.color +
+    '" title="' + p.label + ' ' + U.nf(p.v * 100, 1) + '%"></i>' : '')).join('') + '</div>';
+  /* 휴게소(또는 전체)의 충전기 구성과 관측 기간 상태 비율(data/charger_state.js)
+   * name 을 주지 않으면 전체 휴게소. 자료 파일이 없거나 휴게소가 없으면 null
+   * share : [충전 중, 충전 대기, 점검·운영 중지, 통신 이상·상태 미확인] 비율의 충전기 평균(관측 기간에 응답한 충전기 기준) */
+  B.chargerSummary = function (name) {
+    const CS = window.BAAS_CHARGER_STATE;
+    if (!CS) return null;
+    const R = name ? CS.sites[name] : Object.keys(CS.sites).reduce((a, k) => a.concat(CS.sites[k].map(r => [k].concat(r))), []).map(r => r.slice(1));
+    if (!R) return null;
+    const types = {};
+    R.forEach(r => { const t = U.chgType(r[2]); types[t] = (types[t] || 0) + 1; });
+    const kws = R.map(r => r[3]).filter(v => v != null), lo = Math.min.apply(null, kws), hi = Math.max.apply(null, kws);
+    const ok = R.filter(r => r[4] > 0), avg = k => (ok.length ? ok.reduce((x, r) => x + r[k] / CS.unit, 0) / ok.length : null);
+    const us = ok.map(r => r[5] / CS.unit);
+    return {R, n: R.length, ok: ok.length, slots: CS.slots, period: CS.period, unit: CS.unit,
+      typeText: Object.keys(types).sort((a, b) => types[b] - types[a]).map(t => t + ' ' + U.nf(types[t]) + '기').join(', '),
+      kwText: kws.length ? (lo === hi ? U.nf(lo) : U.nf(lo) + '~' + U.nf(hi)) + 'kW' : '',
+      share: [avg(5), avg(6), avg(7), avg(8)], uMin: us.length ? Math.min.apply(null, us) : null, uMax: us.length ? Math.max.apply(null, us) : null};
+  };
+  /* 두 열의 높이 맞춤 : 왼쪽 열과 오른쪽 열 가운데 짧은 쪽 아래에 빈 칸이 생기지 않도록 한쪽 열에 있는 지도·표·그림 상자의 높이를 다시 정함
+   * grid 는 두 열을 담은 요소, host 는 높이를 바꿀 상자, min 은 최소 높이. 반환 : 새 높이(바꿀 필요가 없으면 null)
+   * 지도는 상자 너비에 맞춘 높이보다 커지지 않고(charts.js 의 mapSize) 표는 내용보다 커지지 않으므로 차이가 조금 남을 수 있음 */
+  U.fitRow = function (grid, host, min) {
+    const L = grid && grid.children[0], R = grid && grid.children[1];
+    if (!L || !R || !L.offsetHeight || !host.offsetHeight) return null;
+    L.style.alignSelf = R.style.alignSelf = 'start';
+    const gap = (L.contains(host) ? 1 : -1) * (R.offsetHeight - L.offsetHeight);
+    L.style.alignSelf = R.style.alignSelf = '';
+    return Math.abs(gap) < 6 ? null : Math.max(min, host.offsetHeight + gap);
+  };
+  /* 관측 기간 표기(2026. 7. 29.~11. 30.) */
+  U.periodText = p => {
+    const f = t => +t.slice(0, 4) + '. ' + +t.slice(5, 7) + '. ' + +t.slice(8, 10) + '.';
+    return f(p[0]) + '~' + (p[0].slice(0, 4) === p[1].slice(0, 4) ? f(p[1]).slice(6) : f(p[1]));
+  };
+
   /* 지도·표에서 휴게소 말풍선 */
   B.siteTip = function (r) {
     const s = r.site;

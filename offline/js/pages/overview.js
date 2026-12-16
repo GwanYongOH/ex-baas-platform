@@ -1,6 +1,6 @@
 /* 화면 1. 현황 진단
  * 관측 기간 이용 실적과 현행 설비 기준 첨두 대기 수준을 요약함.
- * 화면 요소 : 핵심 지표(#ov-kpi), 지도(#ov-map), 전국 시간대별 이용률(#ov-prof), 요일 유형별 실적표(#ov-dtbl),
+ * 화면 요소 : 핵심 지표(#ov-kpi), 지도(#ov-map), 전국 시간대별 이용률(#ov-prof), 요일 유형별 실적표(#ov-dtbl), 본부별 첨두 평균 대기 구간(#ov-hq),
  *             선택 휴게소의 충전기별 상태(#ov-chg-card), 요일별 세부 현황(#ov-wsite, #ov-wd, #ov-wtbl, #ov-wprof),
  *             날짜별 그림(#ov-daily), 진단 문장(#ov-msg)
  *             지도의 휴게소를 누르면 다른 화면으로 넘어가지 않고 충전기별 상태(자료 : data/charger_state.js)와
@@ -23,7 +23,7 @@
     U.segBind('ov-dt', v => { st.dt = v; render(); });
     if (CS) {
       const names = D.sites.map(s => s.name).filter(n => CS.sites[n]).sort((a, b) => a.localeCompare(b, 'ko'));
-      U.options($('#ov-csite'), [{v: '', t: '휴게소 선택'}].concat(names.map(n => ({v: n, t: n}))), '');
+      U.options($('#ov-csite'), [{v: '', t: '전체(224개소)'}].concat(names.map(n => ({v: n, t: n}))), '');
       $('#ov-csite').addEventListener('change', e => setSite(e.target.value));
     } else {
       $('#ov-chg-card').style.display = 'none';
@@ -65,6 +65,7 @@
     $('#ov-map-lg').innerHTML = U.legend(C.BANDS.map(b => ({label: b + ' ' + cnt[b] + '개소', color: C.BAND_COLOR[b], type: 'dot'})));
     st.res = res;
     drawMap();
+    renderHq();
 
     /* 전국 시간대별 이용률 */
     const xs = xs48;
@@ -84,6 +85,9 @@
 
     renderCharger();
     renderWeekday();
+    /* 지도 높이를 오른쪽 열(시간대별 이용률, 이용 실적, 본부별 대기 구간)에 맞춰 지도 상자 아래 빈 칸을 없앰 */
+    const mh = U.fitRow($('#p-ov .g-map'), $('#ov-map'), C.OVERVIEW.mapMaxHeight);
+    if (mh && mh !== st.mapH) { st.mapH = mh; drawMap(); }
 
     /* 진단 문장 */
     const half = B.evaluate({growth: M.halfGrowth});
@@ -112,7 +116,7 @@
   /* 지도 : 선택한 휴게소를 크게 표시함. 점을 누르면 다른 화면으로 넘어가지 않고 아래 상자의 대상만 바꿈 */
   function drawMap() {
     if (!st.res) return;
-    CH.map($('#ov-map'), st.res.rows, {maxH: C.OVERVIEW.mapMaxHeight, tip: B.siteTip, selected: st.site, onClick: s => setSite(s.name, true)});
+    CH.map($('#ov-map'), st.res.rows, {maxH: st.mapH || C.OVERVIEW.mapMaxHeight, tip: B.siteTip, selected: st.site, onClick: s => setSite(s.name, true)});
   }
 
   /* 대상 휴게소 바꾸기 : 지도 표시, 충전기별 상태, 요일별 세부 현황을 함께 바꾸고, 지도에서 누른 경우 충전기별 상태 상자가 보이도록 화면을 옮김 */
@@ -124,50 +128,78 @@
     if (scroll && CS) $('#ov-chg-card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   }
 
-  /* 선택 휴게소의 충전기별 상태 : 관측 기간 30분 회차 가운데 충전기마다 응답한 회차의 상태 구성(data/charger_state.js) */
+  /* 선택 휴게소의 충전기별 상태 : 관측 기간 30분 회차 가운데 충전기마다 응답한 회차의 상태 구성(data/charger_state.js)
+   * 휴게소를 고르지 않았으면 전체 충전기의 상태 구성과, 점검·운영 중지 및 통신 이상·상태 미확인 비율이 높은 충전기를 보여 줌 */
   const CST = C.CHG_STATE;
-  const typeName = c => (c == null ? '확인 불가' : C.CHGER_TYPE[c] || '기타(코드 ' + c + ')');
-  const dLabel = t => +t.slice(0, 4) + '. ' + +t.slice(5, 7) + '. ' + +t.slice(8, 10) + '.';
+  const p1 = v => nf(v / 10, 1) + '%';
+  const barOf = r => U.stackBar(CST.map((c, i) => ({v: r[5 + i] / CS.unit, color: c.color, label: c.label})));
+  function chgRows(list, withSite) {
+    return list.map(x => {
+      const r = x.r || x;
+      return '<tr' + (withSite ? ' data-n="' + x.site + '" style="cursor:pointer"' : '') + '>' + (withSite ? '<td class="l">' + x.site + '</td>' : '') +
+        '<td class="l">' + r[0] + '-' + r[1] + '</td><td class="l">' + U.chgType(r[2]) + '</td><td>' + (r[3] == null ? '' : nf(r[3])) + '</td>' +
+        (r[4] ? '<td>' + nf(r[4]) + '회(' + U.pc(r[4] / CS.slots) + ')</td><td class="l">' + barOf(r) + '</td>' + [5, 6, 7, 8].map(k => '<td>' + p1(r[k]) + '</td>').join('')
+          : '<td>0회</td><td class="l na" colspan="' + (CST.length + 1) + '">관측 기간에 응답한 회차가 없어 상태를 산정하지 않음</td>') + '</tr>';
+    });
+  }
+  function chgKpi(sm, scope) {
+    const sh = sm.share, f = v => (v == null ? '' : nf(v * 100, 1));
+    $('#ov-chg-kpi').innerHTML =
+      U.kpi(scope ? '충전기' : '분석 대상 급속충전기', nf(sm.n), '기', scope ? sm.typeText + (sm.kwText ? ', 출력 ' + sm.kwText : '')
+        : '관측 기간 응답 ' + nf(sm.ok) + '기, 출력 ' + sm.kwText) +
+      U.kpi('충전 중 비율(이용률)', f(sh[0]), sh[0] == null ? '' : '%', sh[0] == null ? '응답 자료 없음' : '충전기 평균, 충전기별 ' + U.pc(sm.uMin) + '~' + U.pc(sm.uMax), true) +
+      U.kpi('충전 대기 비율', f(sh[1]), sh[1] == null ? '' : '%', '바로 이용할 수 있었던 회차의 비율, 충전기 평균') +
+      U.kpi('점검·운영 중지, 통신 이상 비율', sh[2] == null ? '' : nf((sh[2] + sh[3]) * 100, 1), sh[2] == null ? '' : '%',
+        sh[2] == null ? '' : '점검·운영 중지 ' + U.pc(sh[2]) + ', 통신 이상·상태 미확인 ' + U.pc(sh[3]));
+  }
+  const NOTE_STATE = '상태 코드는 한국환경공단 전기자동차 충전소 정보 기준이며, 점검·운영 중지는 점검 중과 운영 중지, 통신 이상·상태 미확인은 통신 이상과 상태 미확인을 합한 값임. ';
   function renderCharger() {
     if (!CS) return;
     const S = st.site ? siteOf(st.site) : null, R = S ? CS.sites[S.name] : null;
     $('#ov-csite').value = R ? S.name : '';
-    $('#ov-chg-body').style.display = R ? '' : 'none';
-    const per = dLabel(CS.period[0]) + '~' + dLabel(CS.period[1]).slice(6);
+    const per = U.periodText(CS.period), head = ['충전기(충전소 ID-충전기 ID)', '충전기 타입', '출력(kW)', '응답 회차', '상태 구성'].concat(CST.map(c => c.label));
+    $('#ov-chg-lg').innerHTML = U.legend(CST.map(c => ({label: c.label, color: c.color})));
     if (!R) {
-      $('#ov-chg-name').textContent = '';
-      $('#ov-chg-cap').textContent = '지도의 점을 누르거나 대상에서 휴게소를 고르면 그 휴게소의 충전기마다 관측 기간(' + per +
-        ')의 상태 구성(충전 중, 충전 대기, 점검·운영 중지, 통신 이상·상태 미확인)이 표시됨';
+      const all = B.chargerSummary(), top = [];
+      Object.keys(CS.sites).forEach(k => CS.sites[k].forEach(r => { if (r[4] > 0) top.push({site: k, r, bad: r[7] + r[8]}); }));
+      top.sort((a, b) => b.bad - a.bad || b.r[4] - a.r[4]);
+      const n = C.OVERVIEW.chgTop || 15;
+      $('#ov-chg-name').textContent = '224개 휴게소 전체 · 분석 대상 급속충전기 ' + nf(all.n) + '기';
+      $('#ov-chg-cap').textContent = '관측 기간(' + per + ') 30분 회차 ' + nf(CS.slots) + '회 가운데 각 충전기가 응답한 회차의 상태 비율을 충전기 평균으로 나타냄. ' +
+        '아래 표는 점검·운영 중지와 통신 이상·상태 미확인 비율의 합이 높은 충전기 ' + n + '기이며, 행을 누르거나 지도의 점을 누르면 해당 휴게소의 충전기별 상태가 표시됨';
+      chgKpi(all, false);
+      $('#ov-chg-tbl').innerHTML = U.table(['휴게소'].concat(head), chgRows(top.slice(0, n), true));
+      U.$$('#ov-chg-tbl tbody tr[data-n]').forEach(tr => tr.addEventListener('click', () => setSite(tr.dataset.n)));
+      $('#ov-chg-note').textContent = NOTE_STATE + '충전기 평균은 관측 기간에 한 번 이상 응답한 ' + nf(all.ok) + '기의 평균이며, 응답하지 않은 ' + nf(all.n - all.ok) +
+        '기는 제외함. 충전기 타입과 출력은 관측 기간 마지막 응답 기준임';
       return;
     }
+    const sm = B.chargerSummary(S.name);
     $('#ov-chg-name').textContent = S.name + ' · ' + S.route + ' ' + S.dir + ' · ' + S.hq + ' · 분석 대상 급속충전기 ' + R.length + '기';
-    $('#ov-chg-cap').textContent = '관측 기간(' + per + ') 30분 회차 ' + nf(CS.slots) + '회 가운데 각 충전기가 응답한 회차의 상태 비율임. 충전 중 비율이 충전기 이용률임';
-    const f = v => v / CS.unit, ok = R.filter(r => r[4] > 0);
-    const avg = k => (ok.length ? ok.reduce((x, r) => x + f(r[k]), 0) / ok.length : null);
-    const us = ok.map(r => f(r[5])), kws = R.map(r => r[3]).filter(v => v != null);
-    const types = {};
-    R.forEach(r => { const t = typeName(r[2]); types[t] = (types[t] || 0) + 1; });
-    const kwLo = Math.min.apply(null, kws), kwHi = Math.max.apply(null, kws);
-    const kwTxt = kws.length ? (kwLo === kwHi ? nf(kwLo) : nf(kwLo) + '~' + nf(kwHi)) + 'kW' : '';
-    const v45 = avg(7), ve = avg(8);
-    $('#ov-chg-kpi').innerHTML =
-      U.kpi('충전기', nf(R.length), '기', Object.keys(types).map(t => t + ' ' + types[t] + '기').join(', ') + (kwTxt ? ', 출력 ' + kwTxt : '')) +
-      U.kpi('충전 중 비율(이용률)', ok.length ? nf(avg(5) * 100, 1) : '', ok.length ? '%' : '', ok.length ? '충전기 평균, 충전기별 ' + U.pc(Math.min.apply(null, us)) + '~' + U.pc(Math.max.apply(null, us)) : '응답 자료 없음', true) +
-      U.kpi('충전 대기 비율', ok.length ? nf(avg(6) * 100, 1) : '', ok.length ? '%' : '', '바로 이용할 수 있었던 회차의 비율, 충전기 평균') +
-      U.kpi('점검·운영 중지, 통신 이상 비율', ok.length ? nf((v45 + ve) * 100, 1) : '', ok.length ? '%' : '', ok.length ? '점검·운영 중지 ' + U.pc(v45) + ', 통신 이상·상태 미확인 ' + U.pc(ve) : '');
-    $('#ov-chg-lg').innerHTML = U.legend(CST.map(c => ({label: c.label, color: c.color})));
-    const bar = r => '<div class="stk">' + CST.map((c, i) => {
-      const v = r[5 + i];
-      return v ? '<i style="width:' + (v / 10).toFixed(1) + '%;background:' + c.color + '" title="' + c.label + ' ' + nf(v / 10, 1) + '%"></i>' : '';
-    }).join('') + '</div>';
-    const p1 = v => nf(v / 10, 1) + '%';
-    $('#ov-chg-tbl').innerHTML = U.table(['충전기(충전소 ID-충전기 ID)', '충전기 타입', '출력(kW)', '응답 회차', '상태 구성'].concat(CST.map(c => c.label)),
-      R.map(r => '<tr><td class="l">' + r[0] + '-' + r[1] + '</td><td class="l">' + typeName(r[2]) + '</td><td>' + (r[3] == null ? '' : nf(r[3])) + '</td>' +
-        (r[4] ? '<td>' + nf(r[4]) + '회(' + U.pc(r[4] / CS.slots) + ')</td><td class="l">' + bar(r) + '</td>' + [5, 6, 7, 8].map(k => '<td>' + p1(r[k]) + '</td>').join('')
-          : '<td>0회</td><td class="l na" colspan="' + (CST.length + 1) + '">관측 기간에 응답한 회차가 없어 상태를 산정하지 않음</td>') + '</tr>'));
+    $('#ov-chg-cap').textContent = '관측 기간(' + per + ') 30분 회차 ' + nf(CS.slots) + '회 가운데 각 충전기가 응답한 회차의 상태 비율임. 충전 중 비율이 충전기 이용률이며, ' +
+      '대상에서 「전체」를 고르면 전체 충전기 기준으로 돌아감';
+    chgKpi(sm, true);
+    $('#ov-chg-tbl').innerHTML = U.table(head, chgRows(R, false));
     const slow = R.filter(r => r[2] === '02' || r[2] === '08' || (r[3] != null && r[3] < 50)).length;
-    $('#ov-chg-note').textContent = (slow ? '이 휴게소의 분석 대상 충전기 목록에는 출력 50kW 미만 충전기 ' + slow + '기가 포함되어 있음. ' : '') + '상태 코드는 한국환경공단 전기자동차 충전소 정보 기준이며, 점검·운영 중지는 점검 중과 운영 중지, 통신 이상·상태 미확인은 통신 이상과 상태 미확인을 합한 값임. ' +
+    $('#ov-chg-note').textContent = (slow ? '이 휴게소의 분석 대상 충전기 목록에는 출력 50kW 미만 충전기 ' + slow + '기가 포함되어 있음. ' : '') + NOTE_STATE +
       '응답 회차는 관측 기간 30분 회차 ' + nf(CS.slots) + '회 가운데 해당 충전기가 응답에 포함된 회차이며, 충전 중 비율의 충전기 평균은 지도와 표의 휴게소 이용률과 같음. 충전기 타입과 출력은 관측 기간 마지막 응답 기준임';
+  }
+
+  /* 본부별 첨두 평균 대기 구간 : 지도와 같은 조건의 대기 구간별 휴게소 수 */
+  function renderHq() {
+    const rows = st.res.rows, hqs = Array.from(new Set(rows.map(r => r.site.hq)));
+    const over = b => ['10~30분', '30분 이상', '처리 불가'].indexOf(b) >= 0;
+    const list = hqs.map(h => {
+      const rs = rows.filter(r => r.site.hq === h), cnt = C.BANDS.map(b => rs.filter(r => r.band === b).length);
+      const ch = rs.reduce((x, r) => x + r.site.c, 0);
+      const u = rs.reduce((x, r) => x + (st.dt === 'all' ? r.site.y : r.site.yDt[st.dt]) * r.site.c, 0) / ch;
+      return {h, n: rs.length, cnt, ov: rs.filter(r => over(r.band)).length, ch, u};
+    }).sort((a, b) => b.ov - a.ov || b.n - a.n || a.h.localeCompare(b.h, 'ko'));
+    const mx = Math.max.apply(null, list.map(x => x.n));
+    $('#ov-hq-cap').textContent = '지도와 같은 조건(' + C.DAYTYPE_LABEL[st.dt] + ')에서 본부별 휴게소를 대기 구간으로 나눈 결과이며, 오른쪽은 휴게소 수, 첨두 평균 대기 10분 이상 휴게소 수, 충전기 이용률(충전기 수 가중 평균)임';
+    $('#ov-hq').innerHTML = list.map(x => '<div class="hqb"><span class="hqb-n">' + x.h + '</span><span class="hqb-t"><span class="hqb-s" style="width:' +
+      (x.n / mx * 100).toFixed(1) + '%">' + C.BANDS.map((b, i) => (x.cnt[i] ? '<i style="flex:' + x.cnt[i] + ';background:' + C.BAND_COLOR[b] + '" title="' + b + ' ' + x.cnt[i] + '개소"></i>' : '')).join('') +
+      '</span></span><span class="hqb-v">' + x.n + '개소 · 10분 이상 <b>' + x.ov + '</b> · ' + U.pc(x.u) + '</span></div>').join('');
   }
 
   function renderWeekday() {

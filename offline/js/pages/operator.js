@@ -100,6 +100,7 @@
     if (!st.sel || (rows.length && !rows.find(r => r.site.name === st.sel))) st.sel = (rows[0] || res.rows[0]).site.name;
     const over = rows.filter(r => r.W >= st.wmax).length, add = rows.reduce((x, r) => x + r.base, 0);
     $('#o-count').textContent = nf(rows.length) + '개소 중 평균 대기 ' + st.wmax + '분 이상 ' + nf(over) + '개소, 증설 소요 ' + nf(add) + '기';
+    hqSummary(rows);
 
     $('#o-tbl').innerHTML = '<thead><tr>' + COLS.map(c => '<th class="sortable" data-k="' + c.k + '">' + c.t + (st.sort === c.k ? (st.dir < 0 ? ' ▼' : ' ▲') : '') + '</th>').join('') +
       '</tr></thead><tbody>' + rows.map(r => '<tr data-n="' + r.site.name + '"' + (r.site.name === st.sel ? ' class="sel"' : '') + '>' + COLS.map(c => {
@@ -123,6 +124,31 @@
       st.scroll = false;
     }
     detail(res);
+  }
+
+  /* 진단표 상자 높이를 오른쪽 상세 진단의 높이에 맞춤(두 열 아래 빈 칸 방지) */
+  function fitTable() {
+    const w = $('#o-tbl').closest('.tbl-wrap');
+    w.style.maxHeight = '';
+    const h = U.fitRow($('#p-ops .g-ops'), w, 280);
+    if (h) w.style.maxHeight = h + 'px';
+  }
+
+  /* 본부별 요약 : 진단표에 표시된 휴게소(걸러보기 결과)를 본부별로 합계함 */
+  function hqSummary(rows) {
+    const hqs = Array.from(new Set(rows.map(r => r.site.hq)));
+    const sum = rs => ({n: rs.length, c: rs.reduce((x, r) => x + r.site.c, 0), over: rs.filter(r => r.W >= st.wmax).length,
+      need: rs.reduce((x, r) => x + r.need, 0), base: rs.reduce((x, r) => x + r.base, 0)});
+    const list = hqs.map(h => Object.assign({h}, sum(rows.filter(r => r.site.hq === h)))).sort((a, b) => b.base - a.base || b.over - a.over || a.h.localeCompare(b.h, 'ko'));
+    const tot = sum(rows), mx = Math.max.apply(null, list.map(x => x.base).concat([1]));
+    const gtxt = st.g ? ', 수요 증가율 ' + nf(st.g * 100) + '%' : '';
+    $('#o-hqsum-cap').textContent = '진단표와 같은 조건(' + C.DAYTYPE_LABEL[st.dt] + ' 이용 형태' + gtxt + ', 허용 대기 ' + st.wmax + '분)에서 진단표에 표시된 휴게소를 본부별로 합계한 값임. ' +
+      '충전기·필요 기수·증설 소요의 단위는 기임';
+    const bar = v => '<td class="dbar"><div class="dv"><span class="n">' + nf(v) + '</span><span class="trk"><i style="width:' + (v / mx * 100).toFixed(1) + '%;background:' + C.COLOR.navy + '"></i></span></div></td>';
+    const tr = (x, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="l">' + x.h + '</td><td>' + nf(x.n) + '</td><td>' + nf(x.c) + '</td><td>' + nf(x.over) + '</td><td>' + nf(x.need) + '</td>' +
+      (cls ? '<td class="dbar"><div class="dv"><span class="n">' + nf(x.base) + '</span><span class="trk"></span></div></td>' : bar(x.base)) + '</tr>';
+    $('#o-hqsum').innerHTML = rows.length ? U.table(['본부', '휴게소(개소)', '현행 충전기', '평균 대기 ' + st.wmax + '분 이상(개소)', '필요 기수', '증설 소요'],
+      list.map(x => tr(x)).concat(list.length > 1 ? [tr(Object.assign({h: '합계'}, tot), 'tot')] : [])) : U.table(['본부'], ['<tr><td class="l">조건에 맞는 휴게소가 없음</td></tr>']);
   }
 
   /* 선택 휴게소 상세 진단 */
@@ -172,6 +198,7 @@
       series: [{name: '필요 충전기', color: C.COLOR.main, y: need}],
       tip: i => U.tipHTML('수요 증가율 ' + Math.round(gs[i] * 100) + '%', [['필요 충전기 수', need[i] + '기'], ['증설 소요', (need[i] - s.c) + '기']])
     });
+    fitTable();
   }
 
   /* 다른 화면(지도)에서 휴게소를 지정하여 열 때 사용하며, 지정한 휴게소가 표에 보이도록 걸러보기 조건을 해제함 */

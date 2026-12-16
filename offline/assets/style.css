@@ -202,3 +202,39 @@ svg text { font-family: var(--f-base); }
 .chg-m { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
 .chg-t { font-size: 11.5px; color: var(--ink-4); margin-top: 4px; line-height: 1.5; }
 
+/* 본부별 대기 구간 막대(현황 진단) */
+.hqb { display: grid; grid-template-columns: 88px minmax(0, 1fr) 178px; align-items: center; gap: 10px; font-size: 12.5px; padding: 3px 0; }
+.hqb-n { color: var(--ink-2); white-space: nowrap; }
+.hqb-t { display: block; height: 14px; }
+.hqb-s { display: flex; height: 100%; border-radius: 2px; overflow: hidden; }
+.hqb-s i { display: block; height: 100%; }
+.hqb-v { color: var(--ink-3); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hqb-v b { color: var(--navy); }
+
+/* 휴게소 바로가기 목록(실시간 현황) */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px; border: 1px solid #c9d0d8; border-radius: 14px; background: #fff; font-size: 12.5px; color: var(--ink-2); cursor: pointer; font-family: var(--f-base); }
+.chip:hover { border-color: var(--navy); background: var(--soft); }
+.chip small { color: var(--ink-3); font-size: 11.5px; }
+.chip-none { font-size: 12.5px; color: var(--ink-4); margin-top: 6px; }
+
+.stk-lg .stk { height: 20px; border-radius: 4px; margin: 4px 0 2px; }
+
+/* 항목·값 표(이용자 모델 선택 휴게소 개요) */
+.kv { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.kv th { text-align: left; font-family: var(--f-base); font-weight: 400; color: var(--ink-3); padding: 7px 8px 7px 0; vertical-align: top; white-space: nowrap; width: 86px; border-bottom: 1px solid var(--grid); }
+.kv td { padding: 7px 0; color: var(--ink-2); border-bottom: 1px solid var(--grid); line-height: 1.5; word-break: keep-all; }
+.kv td b { color: var(--navy); }
+.kv td .sub { color: var(--ink-3); font-size: 12px; }
+
+/* 작은 표(정책가 모델 연도별 설비 소요), 합계 행 */
+.tbl-sm th, .tbl-sm td { padding: 6px 5px; font-size: 12px; }
+.tbl-sm td.l { white-space: normal; word-break: keep-all; }
+.tbl-sm th.on { background: var(--navy); }
+.tbl-sm td.on { background: #eaf1f9; font-family: var(--f-bold); color: var(--navy); }
+.tbl tr.tot td { font-family: var(--f-bold); color: var(--ink); background: #f3f6f9; border-top: 1px solid #c9d0d8; }
+
+/* 방법 및 가정 : 항목 길이가 달라 생기는 빈 칸을 줄이도록 두 단으로 흘려 배치 */
+#mth.method { display: block; column-count: 2; column-gap: 16px; }
+#mth.method > .card { display: inline-block; width: 100%; margin: 0 0 16px; break-inside: avoid; }
+
