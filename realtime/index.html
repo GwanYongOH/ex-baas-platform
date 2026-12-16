@@ -13,7 +13,7 @@
 <title>ex-BaaS 통합 플랫폼</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='9' fill='%230b3c4d'/%3E%3Crect x='12.4' y='10.6' width='19.2' height='25.4' rx='3.6' fill='none' stroke='%23ffffff' stroke-width='2.3'/%3E%3Crect x='17.8' y='6.6' width='8.4' height='3.3' rx='1.3' fill='%23ffffff'/%3E%3Cpath d='M16.9 32.6 L20.5 14.8 M27.1 32.6 L23.5 14.8' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M22 31.6 V15.6' stroke='%232fd39b' stroke-width='1.9' stroke-dasharray='3.2 2.6' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../offline/assets/leaflet.css?v=c02c12fe">
-<link rel="stylesheet" href="../offline/assets/style.css?v=16aa9043">
+<link rel="stylesheet" href="../offline/assets/style.css?v=15816c64">
 </head>
 <body>
 
@@ -269,23 +269,38 @@
 
   <!-- 3. 운영자 모델 -->
   <section class="page" id="p-ops">
-    <div class="page-h"><h2>운영자 모델</h2><span class="desc">휴게소별 충전기 운영 상태 진단과 증설 소요 산정</span></div>
-    <div class="card">
-      <div class="ops-ctl">
-        <div class="ctl"><label for="o-hq">본부</label><select id="o-hq"></select></div>
-        <div class="ctl"><label for="o-route">노선</label><select id="o-route"></select></div>
-        <div class="ctl"><label for="o-band">대기 구간</label><select id="o-band"></select></div>
-        <div class="ctl"><label for="o-q">휴게소 검색</label><input type="text" id="o-q" placeholder="휴게소명 입력"></div>
-        <div class="ctl"><label for="o-dt">설계 요일 유형</label><select id="o-dt"></select></div>
-        <div class="ctl"><label for="o-g">수요 증가율 <span class="val" id="o-gv"></span></label><input type="range" id="o-g" min="0" max="100" step="1" value="0"><div class="hint" id="o-fc"></div></div>
-        <div class="ctl"><label for="o-w">허용 대기 기준</label><select id="o-w"></select></div>
+    <div class="page-h"><h2>운영자 모델</h2><span class="desc">휴게소별 급속충전기의 첨두 대기 수준을 진단하고, 허용 대기 기준을 충족하는 데 필요한 충전기 증설 규모를 산정하는 화면</span></div>
+    <ol class="u-steps">
+      <li><b>1</b><span><em>진단 기준 설정</em>요일 유형, 수요 증가율, 허용 대기를 정함</span></li>
+      <li><b>2</b><span><em>대상 휴게소 확인</em>요약과 진단표에서 기준 초과 휴게소를 찾음</span></li>
+      <li><b>3</b><span><em>상세 진단</em>진단표의 행을 눌러 휴게소별 결과를 확인함</span></li>
+    </ol>
+    <div class="card ops-panel">
+      <div class="ops-grp">
+        <div class="ctl-t"><span class="stepno">1</span>진단 기준</div>
+        <div class="ops-row ops-row3">
+          <div class="ctl"><label for="o-dt">설계 요일 유형</label><select id="o-dt"></select><div class="hint" id="o-dt-hint"></div></div>
+          <div class="ctl"><label for="o-g">관측 기간 대비 수요 증가율 <span class="val" id="o-gv"></span></label><input type="range" id="o-g" min="0" max="100" step="1" value="0"><div class="hint" id="o-fc"></div></div>
+          <div class="ctl"><label for="o-w">허용 대기 기준(첨두 평균 대기)</label><select id="o-w"></select><div class="hint">이 시간 이하가 되도록 필요 충전기 수를 산정함</div></div>
+        </div>
+      </div>
+      <div class="ops-grp">
+        <div class="ctl-t">휴게소 걸러보기</div>
+        <div class="ops-row ops-row4">
+          <div class="ctl"><label for="o-hq">본부</label><select id="o-hq"></select></div>
+          <div class="ctl"><label for="o-route">노선</label><select id="o-route"></select></div>
+          <div class="ctl"><label for="o-band">대기 구간</label><select id="o-band"></select></div>
+          <div class="ctl"><label for="o-q">휴게소 검색</label><input type="text" id="o-q" placeholder="휴게소 이름 일부 입력"></div>
+        </div>
       </div>
     </div>
+    <div class="u-sum mt" id="o-sum"></div>
+    <div class="grid g-4 mt" id="o-kpi"></div>
     <div class="grid g-ops mt">
       <div>
       <div class="card">
         <div class="card-h"><h3>휴게소별 진단표</h3><div><span class="cap" id="o-count"></span> <button class="btn" id="o-csv">CSV 내려받기</button></div></div>
-        <div class="cap">충전기·필요 기수·증설 소요의 단위는 기임. 열 제목을 누르면 정렬되며, 행을 누르면 오른쪽에 상세 진단이 표시됨</div>
+        <div class="cap">첨두 평균 대기가 긴 순으로 정렬함. 열 제목을 누르면 정렬이 바뀌고, 행을 누르면 오른쪽에 상세 진단이 표시됨. 충전기, 필요 기수, 증설 소요의 단위는 기이며, 첨두 평균 대기 30분 이상은 구간으로만 표시하고 산정값은 CSV에 수록함</div>
         <div class="tbl-wrap tall"><table class="tbl" id="o-tbl"></table></div>
       </div>
       <div class="card mt">
@@ -296,44 +311,56 @@
       </div>
       <div class="card" id="o-detail"></div>
     </div>
+    <div class="card mt u-guide">
+      <h3>용어와 산정 기준</h3>
+      <ol id="o-note"></ol>
+    </div>
   </section>
 
   <!-- 4. 정책가 모델 -->
   <section class="page" id="p-pol">
-    <div class="page-h"><h2>정책가 모델</h2><span class="desc">전기차 보급과 교체형 전기차 수요 전망 시나리오에 따른 충전기·교환소 소요 산정</span></div>
+    <div class="page-h"><h2>정책가 모델</h2><span class="desc">전기차 보급 전망 시나리오별로 고속도로 휴게소에 필요한 충전기와 배터리 교환소의 규모를 산정하고 확충 대안을 비교하는 화면</span></div>
+    <ol class="u-steps">
+      <li><b>1</b><span><em>전망 선택</em>수요 전망 시나리오, 범위, 목표 연도를 고름</span></li>
+      <li><b>2</b><span><em>기준 확인</em>설계 기준과 교환소 배치 규칙을 확인함</span></li>
+      <li><b>3</b><span><em>결과 확인</em>확충 대안 비교와 연도별·본부별 소요를 봄</span></li>
+    </ol>
     <div class="grid g-side">
       <div>
       <div class="card ctl-panel">
-        <div class="ctl-t">수요 조건</div>
-        <div class="ctl">
-          <span class="lbl">수요 조건 설정</span>
-          <div class="seg" id="p-dm"><button data-v="reg" class="on">시나리오 전망</button><button data-v="dir">증가율 직접 입력</button></div>
-        </div>
+        <div class="ctl-t"><span class="stepno">1</span>수요 전망</div>
         <div id="p-dm-reg">
-          <div class="ctl"><span class="lbl">수요 전망 시나리오</span><div class="seg" id="p-rs"><button data-v="보수">보수</button><button data-v="중립">중립</button><button data-v="긍정">긍정</button></div></div>
+          <div class="ctl"><span class="lbl">수요 전망 시나리오</span><div class="seg" id="p-rs"><button data-v="보수">보수</button><button data-v="중립">중립</button><button data-v="긍정">긍정</button></div><div class="hint" id="p-rsinfo"></div></div>
           <div class="ctl"><span class="lbl">시나리오 범위</span><div class="seg" id="p-rb"><button data-v="하한">하한</button><button data-v="상한">상한</button></div></div>
           <div class="ctl"><label for="p-year">목표 연도(연말 기준)</label><select id="p-year"></select></div>
         </div>
-        <div id="p-dm-dir" style="display:none">
-          <div class="ctl"><label for="p-g">관측 기간 대비 수요 증가율 <span class="val" id="p-gv"></span></label><input type="range" id="p-g" min="0" max="300" step="1" value="0"></div>
-        </div>
         <div class="hint" id="p-dminfo"></div>
-        <div class="ctl mt"><label for="p-dt">설계 요일 유형</label><select id="p-dt"></select></div>
+        <div class="ctl-t"><span class="stepno">2</span>설계 기준</div>
+        <div class="ctl"><label for="p-dt">설계 요일 유형</label><select id="p-dt"></select></div>
         <div class="ctl"><label for="p-month">설계 시점</label><select id="p-month"></select></div>
-        <div class="ctl"><label for="p-w">허용 대기 기준</label><select id="p-w"></select></div>
-        <div class="ctl-t">교환소 조건</div>
-        <div class="ctl" id="p-sm-box">
-          <span class="lbl">교환 비율 설정</span>
-          <div class="seg" id="p-sm"><button data-v="scenario" class="on">시나리오 전망</button><button data-v="uniform">단일 교환 비율</button></div>
-        </div>
-        <div class="hint" id="p-sminfo"></div>
-        <div id="p-sm-uni" class="ctl" style="display:none"><label for="p-su">단일 교환 비율 <span class="val" id="p-suv"></span></label><input type="range" id="p-su" min="0" max="100" step="1"></div>
+        <div class="ctl"><label for="p-w">허용 대기 기준(첨두 평균 대기)</label><select id="p-w"></select></div>
+        <div class="ctl-t"><span class="stepno">3</span>교환소 배치</div>
         <div class="ctl">
           <span class="lbl">교환소 배치 규칙</span>
           <div class="seg" id="p-rule"><button data-v="policy" class="on">정책 목표형</button><button data-v="all">전면 배치</button></div>
+          <div class="hint" id="p-ruleinfo"></div>
         </div>
         <div class="ctl" id="p-th-box"><label for="p-th">배치 기준(첨두 교환 수요)</label><select id="p-th"></select></div>
-        <button class="btn" id="p-reset">기본값 복원</button>
+        <div class="hint" id="p-sminfo"></div>
+        <details class="u-adv" id="p-adv">
+          <summary>세부 설정(선택 사항)</summary>
+          <div class="ctl">
+            <span class="lbl">수요 조건 설정 방식</span>
+            <div class="seg" id="p-dm"><button data-v="reg" class="on">시나리오 전망</button><button data-v="dir">증가율 직접 입력</button></div>
+          </div>
+          <div id="p-dm-dir" class="ctl" style="display:none"><label for="p-g">관측 기간 대비 수요 증가율 <span class="val" id="p-gv"></span></label><input type="range" id="p-g" min="0" max="300" step="1" value="0"></div>
+          <div class="ctl" id="p-sm-box">
+            <span class="lbl">교환 비율 설정 방식</span>
+            <div class="seg" id="p-sm"><button data-v="scenario" class="on">시나리오 전망</button><button data-v="uniform">단일 교환 비율</button></div>
+          </div>
+          <div id="p-sm-uni" class="ctl" style="display:none"><label for="p-su">단일 교환 비율 <span class="val" id="p-suv"></span></label><input type="range" id="p-su" min="0" max="100" step="1"></div>
+        </details>
+        <button class="btn mt" id="p-reset">기본값 복원</button>
       </div>
       <div class="card mt">
         <div class="ctl-t">연도별 설비 소요</div>
@@ -348,10 +375,16 @@
       </div>
       </div>
       <div>
-        <div class="grid g-3" id="p-kpi"></div>
-        <div class="card mt"><div class="msg" id="p-msg"></div></div>
+        <div class="u-sum" id="p-sum"></div>
+        <div class="grid g-4 mt" id="p-kpi"></div>
         <div class="card mt">
-          <h3>교환 비율별 설비 소요</h3>
+          <h3>확충 대안 비교</h3>
+          <div class="cap" id="p-alt-cap"></div>
+          <div class="tbl-wrap"><table class="tbl alt-tbl" id="p-alt"></table></div>
+          <div class="hint" id="p-alt-note"></div>
+        </div>
+        <div class="card mt">
+          <h3>교환 비율에 따른 설비 소요 변화(민감도 분석)</h3>
           <div class="cap" id="p-sw-cap"></div>
           <div class="grid g-3">
             <div><h4 class="sub-h">추가 충전기(기)</h4><div class="legend" id="p-sw1-lg"></div><div id="p-sw1"></div></div>
@@ -369,17 +402,21 @@
           </div>
           <div class="card">
             <h3>교환 비율 전망</h3>
-            <div class="cap">휴게소 충전·교환 이용 중 배터리 교환의 비율(%). 굵은 선은 상한, 가는 선은 하한임</div>
+            <div class="cap">휴게소 충전·교환 이용 중 배터리 교환의 비율(%, 네 계절 평균). 굵은 선은 상한, 가는 선은 하한임</div>
             <div class="legend" id="p-sr-lg"></div>
             <div id="p-sr"></div>
           </div>
         </div>
         <div class="card mt">
           <div class="card-h"><h3>휴게소별 산정 결과</h3><div><span class="cap" id="p-count"></span> <button class="btn" id="p-csv">CSV 내려받기</button></div></div>
-          <div class="cap">충전기 증설이 필요하거나 교환소가 설치되는 휴게소이며, 교환 베이가 표시된 휴게소가 교환소 설치 대상임. 현행 설비 시 첨두 대기는 선택한 수요 조건에서 기존 충전기만 둘 때의 평균 대기임. 단위는 충전기·교환 베이 기, 교환 배터리 개, 첨두 교환 수요 회/시임</div>
+          <div class="cap">충전기 증설이 필요하거나 교환소가 설치되는 휴게소이며, 교환 베이가 표시된 휴게소가 교환소 설치 대상임. 현행 설비 첨두 평균 대기는 선택한 수요 조건에서 기존 충전기만 둘 때의 값이며 30분 이상은 구간으로만 표시함. 단위는 충전기·교환 베이 기, 교환 배터리 개, 첨두 교환 수요 회/시임</div>
           <div class="tbl-wrap tall"><table class="tbl" id="p-tbl"></table></div>
         </div>
       </div>
+    </div>
+    <div class="card mt u-guide">
+      <h3>용어와 산정 기준</h3>
+      <ol id="p-note"></ol>
     </div>
   </section>
 
@@ -409,8 +446,8 @@
 <!-- 화면 -->
 <script src="../offline/js/pages/overview.js?v=d47a939c"></script>
 <script src="../offline/js/pages/user.js?v=226e4dbc"></script>
-<script src="../offline/js/pages/operator.js?v=344a00a1"></script>
-<script src="../offline/js/pages/policy.js?v=1bd68068"></script>
+<script src="../offline/js/pages/operator.js?v=bf23e4d7"></script>
+<script src="../offline/js/pages/policy.js?v=cb04677f"></script>
 <script src="../offline/js/pages/method.js?v=8ebd3b0f"></script>
 <script src="data/live.js"></script>
 <script src="js/live.js?v=4fa49196"></script>

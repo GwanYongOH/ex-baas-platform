@@ -150,8 +150,6 @@ svg text { font-family: var(--f-base); }
 
 /* 추가 양식 */
 .seg-sm button { font-size: 12px; padding: 5px 9px; flex: 0 0 auto; }
-.ops-ctl { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1.2fr 1.1fr 1.3fr 0.9fr; gap: 14px; align-items: end; }
-.ops-ctl .ctl { margin-bottom: 0; }
 .tbl-wrap.tall { max-height: 620px; }
 .dt-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; }
 .mini { background: #f7f9fb; border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; }
@@ -254,7 +252,7 @@ svg text { font-family: var(--f-base); }
 .legend svg.ev-lg { width: 11px; height: 13px; margin-right: 5px; vertical-align: -2px; }
 
 
-/* 이용자 모델 : 처음 쓰는 이용자를 위한 이용 순서, 단계 번호, 결과 요약 */
+/* 이용자·운영자·정책가 모델 공통 : 처음 쓰는 이용자를 위한 이용 순서, 단계 번호, 결과 요약, 용어 설명 */
 .u-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0 0 16px; padding: 0; }
 .u-steps li { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 9px 14px; font-size: 12.5px; color: var(--ink-3); }
 .u-steps li em { font-style: normal; font-family: var(--f-bold); font-weight: 700; color: var(--ink); margin-right: 7px; }
@@ -286,3 +284,23 @@ details.u-adv[open] summary { margin-bottom: 12px; }
 .u-sum-f .hint { margin: 0; flex: 1 1 260px; }
 .u-guide ol { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); line-height: 1.7; word-break: keep-all; columns: 2; column-gap: 36px; }
 .u-guide li { margin-bottom: 7px; break-inside: avoid; padding-left: 2px; }
+
+/* 운영자 모델 : 진단 기준과 걸러보기를 나눈 조건 상자, 상세 진단 문장 */
+.ops-panel { padding: 0; }
+.ops-grp { padding: 12px 18px 14px; min-width: 0; }
+.ops-grp:first-child { background: #f4f8f8; border-bottom: 1px solid var(--line); }
+.ops-grp .ctl-t { margin-top: 2px; }
+.ops-row { display: grid; gap: 14px; align-items: start; }
+.ops-row3 { grid-template-columns: 1fr 1.25fr 1fr; gap: 28px; }
+.ops-row4 { grid-template-columns: 1fr 1.2fr 1fr 1.1fr; gap: 28px; }
+.ops-row .ctl { margin-bottom: 0; }
+.ops-row input[type=range] { margin-top: 9px; }
+.det-msg { margin-top: 12px; font-size: 13px; }
+.det-act { margin-top: 10px; }
+
+/* 정책가 모델 : 확충 대안 비교표 */
+.alt-tbl th, .alt-tbl td { text-align: right; }
+.alt-tbl th:first-child, .alt-tbl td.l { text-align: left; }
+.alt-tbl th.alt2 { background: #d3eae5; color: var(--brand); }
+.alt-tbl td.alt2 { background: #f1f8f6; font-family: var(--f-bold); font-weight: 700; color: var(--navy); }
+.alt-tbl .na { color: var(--ink-4); font-family: var(--f-base); font-weight: 400; }
