@@ -2,7 +2,8 @@
  * 수집·예측 프로그램(collect.py)이 쓴 data/live.js 를 읽어 표시함. 집계, 대체, 달력 기준 이용률, 단기 예측은 모두 collect.py 가 계산하고
  * 이 파일은 표시만 담당함.
  * 화면 요소 : 수집 상태(#lv-status), 핵심 지표(#lv-kpi), 지도(#lv-map), 전국 추이·예측(#lv-chart), 예측표(#lv-fc),
- *             선택 휴게소의 현재 상태(#lv-site-card), 휴게소별 표(#lv-tbl). 지도의 점이나 표의 행을 누르면 선택 휴게소가 바뀜
+ *             선택 휴게소의 현재 상태(#lv-site-card : 충전기별 현재 상태, 최근 추이), 휴게소별 표(#lv-tbl).
+ *             지도의 점이나 표의 행을 누르면 다른 화면으로 넘어가지 않고 선택 휴게소만 바뀜
  */
 (function (B) {
   'use strict';
@@ -39,7 +40,6 @@
       if (tr) selectSite(tr.dataset.n);
     });
     $('#lv-csv').addEventListener('click', csv);
-    $('#lv-site-ops').addEventListener('click', () => { if (st.site) B.goSite(st.site); });
     setInterval(reload, L.reloadMin * 60000);
     reload();   // 새로 고침 직후 웹브라우저나 웹 서버에 남아 있던 이전 자료 대신 최신 자료를 바로 다시 읽음
   }
@@ -92,14 +92,7 @@
     const cnt = L.bands.map(b => cur.rows.filter(r => bandOf(r.u) === b).length), nod = cur.rows.filter(r => r.u == null).length;
     $('#lv-map-lg').innerHTML = U.legend(L.bands.map((b, i) => ({label: b.label + ' ' + cnt[i] + '개소', color: b.color, type: 'dot'}))
       .concat(nod ? [{label: '자료 없음 ' + nod + '개소', color: L.noDataColor, type: 'dot'}] : []));
-    CH.map($('#lv-map'), cur.rows, {
-      maxH: L.mapMaxHeight,
-      color: r => (r.u == null ? L.noDataColor : bandOf(r.u).color),
-      order: r => (r.u == null ? -1 : r.u),
-      tip: r => U.tipHTML(r.site.name, [['노선·방향', r.site.route + ' ' + r.site.dir], ['구분', r.est ? '대체값(추정)' : '관측'], ['충전기', nf(r.n) + '기'], ['충전 중', nf(r.chg, r.est ? 1 : 0) + '기'],
-        ['충전 대기', r.free == null ? '' : nf(r.free) + '기'], ['이용률', r.u == null ? '자료 없음' : pc(r.u)], ['달력 기준', pc(r.cal)]].filter(x => x[1] !== '')),
-      onClick: s => selectSite(s.name)
-    });
+    drawMap();
 
     chart();
 
@@ -121,6 +114,19 @@
       '검증 구간(' + V.model.test + ')의 전국 이용률 평균 절대 오차는 달력 기준만 쓸 때 ' + pp(a.maeNatCal) + ', 보정 후 ' + a.min + '분 뒤 ' + pp(a.maeNat) + ', ' + z.min + '분 뒤 ' + pp(z.maeNat) +
       '였음. 휴게소 단위는 충전기 수가 적어 회차별 변동이 크며, 같은 검증에서 ' + h60.min + '분 뒤 평균 절대 오차가 달력 기준 ' + pp(h60.maeSiteCal) + ', 보정 후 ' + pp(h60.maeSite) +
       '로 개선 폭이 작았으므로 휴게소별 예측값은 참고 수준으로 해석해야 함. 수집 오류나 누락 회차는 앞뒤 관측이 가까우면 선형 보간으로, 그렇지 않으면 직전 관측과 달력 기준으로 추정하여 채우며, 대체값은 달력 기준 계산과 오차 계산에 쓰지 않음.';
+  }
+
+  /* 지도 : 선택한 휴게소를 크게 표시함. 점을 누르면 다른 화면으로 넘어가지 않고 선택 휴게소만 바뀜 */
+  function drawMap() {
+    if (!cur) return;
+    CH.map($('#lv-map'), cur.rows, {
+      maxH: L.mapMaxHeight, selected: st.site,
+      color: r => (r.u == null ? L.noDataColor : bandOf(r.u).color),
+      order: r => (r.u == null ? -1 : r.u),
+      tip: r => U.tipHTML(r.site.name, [['노선·방향', r.site.route + ' ' + r.site.dir], ['구분', r.est ? '대체값(추정)' : '관측'], ['충전기', nf(r.n) + '기'], ['충전 중', nf(r.chg, r.est ? 1 : 0) + '기'],
+        ['충전 대기', r.free == null ? '' : nf(r.free) + '기'], ['이용률', r.u == null ? '자료 없음' : pc(r.u)], ['달력 기준', pc(r.cal)]].filter(x => x[1] !== '')),
+      onClick: s => selectSite(s.name)
+    });
   }
 
   /* 4. 전국 이용률 추이와 예측 */
@@ -149,20 +155,20 @@
     });
   }
 
-  /* 6. 선택 휴게소의 현재 상태 : 지도나 표에서 고른 휴게소의 현재 상태, 최근 12시간 추이와 3시간 이내 예측 */
+  /* 6. 선택 휴게소의 현재 상태 : 지도나 표에서 고른 휴게소의 충전기별 현재 상태, 최근 12시간 추이와 3시간 이내 예측 */
   function selectSite(name) {
     st.site = name;
+    drawMap();
     siteDetail();
-    $('#lv-site-card').scrollIntoView({behavior: 'smooth', block: 'start'});
+    $('#lv-site-card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   }
   function siteDetail() {
     if (!cur) return;
     const r = st.site ? cur.rows.find(x => x.site.name === st.site) : null;
-    $('#lv-site-ops').style.display = r ? '' : 'none';
     $('#lv-site-body').style.display = r ? '' : 'none';
     if (!r) {
       $('#lv-site-name').textContent = '';
-      $('#lv-site-cap').textContent = '지도의 점이나 아래 표의 행을 누르면 해당 휴게소의 현재 상태, 최근 12시간 이용률 추이, 3시간 이내 예측이 표시됨';
+      $('#lv-site-cap').textContent = '지도의 점이나 아래 표의 행을 누르면 해당 휴게소의 충전기별 현재 상태, 최근 12시간 이용률 추이, 3시간 이내 예측이 표시됨';
       return;
     }
     const s = r.site, V = cur.V, band = bandOf(r.u), h60 = V.model.horizon.find(h => h.min === 60) || V.model.horizon[0];
@@ -174,6 +180,7 @@
       U.kpi('그 밖의 상태', r.etc == null ? '' : nf(r.etc), r.etc == null ? '' : '기', '통신 이상, 운영 중지, 점검 중, 상태 미확인') +
       U.kpi('현재 이용률', r.u == null ? '자료 없음' : nf(r.u * 100, 1), r.u == null ? '' : '%', '달력 기준 ' + pc(r.cal) + (band ? ' · ' + band.label + ' 구간' : ''), true) +
       U.kpi('1시간 뒤 예측 이용률', r.p60 == null ? '' : nf(r.p60 * 100, 1), r.p60 == null ? '' : '%', '참고값(휴게소 단위 예측 오차가 큼)', true);
+    chargers(r);
     $('#lv-site-note').textContent = '휴게소 이용률은 응답 충전기 가운데 충전 중인 충전기의 비율이며, 충전기 수가 적어 한두 기의 상태 변화에도 값이 크게 바뀜. 검증 구간(' +
       V.model.test + ')에서 휴게소 단위 ' + h60.min + '분 뒤 예측의 평균 절대 오차는 달력 기준만 쓸 때 ' + pp(h60.maeSiteCal) + ', 보정 후 ' + pp(h60.maeSite) + '였으므로 예측값은 참고 수준으로 해석함';
     const H = V.siteHist && V.siteHist[s.name];
@@ -205,6 +212,55 @@
       tip: i => U.tipHTML(s.name + ' · ' + fmtT(when[i]), [['관측', obs[i] == null ? '' : pc(obs[i]), col.navy], ['대체', fill[i] == null ? '' : pc(fill[i]), L.fillColor],
         ['단기 예측', pred[i] == null || xs[i] === 0 ? '' : pc(pred[i]), col.second], ['달력 기준', pc(cal[i]), col.ref]].filter(x => x[1] !== ''))
     });
+  }
+
+  /* 6-1. 충전기별 현재 상태 : 수집 회차의 충전기마다 상태, 상태 변경 시각, 최근 충전 시각(data/live.js 의 chargers) */
+  const CST = C.CHG_STATE;
+  const groupOf = c => CST.find(g => g.codes.indexOf(c) >= 0) || CST[CST.length - 1];
+  const typeName = c => (c ? C.CHGER_TYPE[c] || '기타(코드 ' + c + ')' : '');
+  function chargers(r) {
+    const V = cur.V, list = V.chargers && V.chargers[r.site.name];
+    const day = V.slot.slice(0, 10).replace(/-/g, '');
+    const ts = v => (!v || v.length < 12 ? '' : (v.slice(0, 8) === day ? '' : +v.slice(4, 6) + '. ' + +v.slice(6, 8) + '. ') + v.slice(8, 10) + ':' + v.slice(10, 12));
+    if (!list) {
+      $('#lv-chg-lg').innerHTML = '';
+      $('#lv-chg').innerHTML = '';
+      $('#lv-chg-note').textContent = cur.fail ? '이번 회차는 수집 오류로 충전기별 상태가 없음. 다음 수집이 정상적으로 끝나면 표시됨'
+        : '충전기별 상태는 수집 프로그램을 새 판으로 다시 시작한 뒤의 수집 회차부터 표시됨';
+      return;
+    }
+    const cnt = CST.map(() => 0);
+    let none = 0;
+    const cards = list.map(c => {
+      const id = c[0] + '-' + c[1];
+      if (!c[4]) {
+        none++;
+        return '<div class="chg"><div class="chg-h"><span class="chg-id">' + id + '</span><span class="chg-st" style="color:#7a7f87">응답 없음</span></div>' +
+          '<div class="chg-m">' + [typeName(c[2]), c[3] ? nf(+c[3]) + 'kW' : ''].filter(Boolean).join(' · ') + '</div><div class="chg-t">이번 회차 응답에 포함되지 않음</div></div>';
+      }
+      const g = groupOf(c[4]);
+      cnt[CST.indexOf(g)]++;
+      const t = [];
+      if (c[5]) t.push('상태 변경 ' + ts(c[5]));
+      /* 충전 중이면 이번 충전의 시작 시각(현재 충전 시작, 없으면 마지막 종료보다 늦은 최근 충전 시작), 아니면 마지막 충전의 시작·종료 시각 */
+      const s0 = c[6], e0 = c[7], open = s0 && (!e0 || s0 > e0);
+      if (c[4] === '3') {
+        const on = c[8] || (open ? s0 : '');
+        if (on) t.push('충전 시작 ' + ts(on));
+      } else if (s0 && !open) {
+        t.push('최근 충전 ' + ts(s0) + '~' + ts(e0));
+      } else if (s0) {
+        t.push('최근 충전 시작 ' + ts(s0));
+      }
+      return '<div class="chg" style="border-left-color:' + g.color + '"><div class="chg-h"><span class="chg-id">' + id + '</span><span class="chg-st" style="color:' + g.ink + '">' +
+        (C.CHG_STAT_NAME[c[4]] || '상태 미확인') + '</span></div><div class="chg-m">' + [typeName(c[2]), c[3] ? nf(+c[3]) + 'kW' : ''].filter(Boolean).join(' · ') +
+        '</div><div class="chg-t">' + t.join('<br>') + '</div></div>';
+    });
+    $('#lv-chg-lg').innerHTML = U.legend(CST.map((g, i) => ({label: g.label + ' ' + cnt[i] + '기', color: g.color}))
+      .concat(none ? [{label: '응답 없음 ' + none + '기', color: '#d5dae0'}] : []));
+    $('#lv-chg').innerHTML = cards.join('');
+    $('#lv-chg-note').textContent = '수집 회차 ' + fmtT(cur.t0) + '의 한국환경공단 전기자동차 충전소 정보 기준. 상태 변경은 충전기 상태가 마지막으로 바뀐 시각, ' +
+      '충전 시작은 진행 중인 충전의 시작 시각, 최근 충전은 마지막 충전의 시작·종료 시각이며 날짜가 없는 시각은 수집일과 같은 날임. 운영기관이 상태를 늦게 갱신하면 실제 상태와 다를 수 있음';
   }
 
   /* 5. 휴게소별 표 */

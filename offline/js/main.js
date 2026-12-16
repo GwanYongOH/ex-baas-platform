@@ -29,13 +29,6 @@
     U.$$('.hdr, .tabs, .wrap, .foot').forEach(e => { e.style.zoom = k < 1 ? k.toFixed(4) : ''; });
   }
 
-  /* 지도 등에서 휴게소를 누르면 운영자 모델에서 해당 휴게소를 엶 */
-  B.goSite = function (name) {
-    B.pages['p-ops'].select(name);
-    show('p-ops');
-    window.scrollTo(0, 0);
-  };
-
   function start() {
     const C = B.C;
     document.title = C.TITLE;

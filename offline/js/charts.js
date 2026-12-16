@@ -130,7 +130,8 @@
    * cfg   {maxH, tip(row), onClick(site), selected(휴게소명), color(row), order(row)}
    *       color 와 order 를 주지 않으면 대기 구간(row.band)의 색과 순서로 그림
    * 바탕 지도는 두 가지이며, 설정은 config.js 12번 항목(MAP)에 있음
-   *   OpenStreetMap 지도  웹 주소(http, https)로 열었고 지도 타일을 받을 수 있을 때. 확대·이동 가능(js/leaflet.js 사용)
+   *   OpenStreetMap 지도  웹 주소(http, https)로 열었고 지도 타일을 받을 수 있을 때. js/leaflet.js 사용
+ *                       확대·축소 단추, 두 번 누르기, Ctrl 키를 누른 채 마우스 휠로 크기를 바꾸고 끌어서 이동함. 「전국」 단추로 처음 화면
    *   경계 지도           그 밖의 경우(파일을 두 번 눌러 연 경우, 인터넷이 막힌 경우). data/geo.js 의 시도 경계와 고속국도 본선
    * OpenStreetMap 타일 서버는 이용 정책상 웹 주소가 없는 파일(file://)의 요청에 타일을 내주지 않으므로, 이때는 확인 없이 경계 지도를 씀 */
   const GB = (function () {
@@ -149,10 +150,13 @@
     return {W, Hmax, k, sc, ox: (W - mw) / 2, oy: pad, Ht: (GB.lat1 - GB.lat0) * sc + 2 * pad};
   }
 
-  /* 대기가 긴 휴게소가 위에 보이도록 구간 순서대로 정렬 */
+  /* 대기가 긴 휴게소가 위에 보이도록 구간 순서대로 정렬하고, 선택한 휴게소는 맨 위에 그림 */
   function drawOrder(rows, cfg) {
     const ord = cfg.order || (r => C.BANDS.indexOf(r.band));
-    return rows.slice().sort((a, b) => ord(a) - ord(b));
+    const out = rows.slice().sort((a, b) => ord(a) - ord(b));
+    const i = cfg.selected ? out.findIndex(r => r.site.name === cfg.selected) : -1;
+    if (i >= 0) out.push(out.splice(i, 1)[0]);
+    return out;
   }
   const colorOf = cfg => cfg.color || (r => C.BAND_COLOR[r.band]);
 
@@ -205,6 +209,22 @@
     img.src = MAP.probe;
   }
 
+  /* 화면 전체 비례 축소(main.js 의 fit)를 지도에는 적용하지 않음. 축소 배율이 1보다 작은 소수이면 지도 타일의 경계가 흰 선으로
+   * 보이므로, 지도 상자에 반대 배율을 주어 지도는 원래 배율로 그리고 상자 높이만 축소 배율에 맞춤 */
+  function pageZoom(el) {
+    let k = 1;
+    for (let e = el; e; e = e.parentElement) {
+      const z = parseFloat(getComputedStyle(e).zoom);
+      if (z > 0 && isFinite(z)) k *= z;
+    }
+    return k;
+  }
+  function fitBox(host, box, Ht) {
+    const k = pageZoom(host);
+    box.style.zoom = Math.abs(k - 1) > 1e-4 ? (1 / k).toFixed(5) : '';
+    box.style.height = Math.round(Ht * k) + 'px';
+  }
+
   /* 2-3. OpenStreetMap 지도 : 처음 한 번 만들고, 다시 그릴 때는 휴게소 점만 바꿔 확대·이동 상태를 유지함 */
   function drawOSM(host, rows, cfg) {
     const LF = window.L, s = mapSize(host, cfg), shown = host.offsetWidth > 0;
@@ -213,18 +233,48 @@
       host.innerHTML = '';
       const box = document.createElement('div');
       box.className = 'osm-map';
-      box.style.height = Math.round(s.Ht) + 'px';
       host.appendChild(box);
+      fitBox(host, box, s.Ht);
       const area = LF.latLngBounds([GB.lat0, GB.lon0], [GB.lat1, GB.lon1]);
-      m = LF.map(box, {zoomSnap: 0.25, scrollWheelZoom: false, dragging: !LF.Browser.mobile, minZoom: 5, maxZoom: 17,
-        maxBounds: area.pad(0.6), maxBoundsViscosity: 0.8});
+      m = LF.map(box, {zoomSnap: 0.25, zoomDelta: 1, zoomControl: false, scrollWheelZoom: true, wheelPxPerZoomLevel: 100,
+        dragging: !LF.Browser.mobile, minZoom: 5, maxZoom: 17, maxBounds: area.pad(0.6), maxBoundsViscosity: 0.8});
       m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank">Leaflet</a>');
       LF.tileLayer(MAP.tileUrl, {maxZoom: 19, attribution: MAP.attribution}).addTo(m);
       m.fitBounds(area);
+      /* 확대·축소 단추와 전국 보기 단추 */
+      LF.control.zoom({position: 'topleft', zoomInTitle: '확대', zoomOutTitle: '축소'}).addTo(m);
+      const home = LF.control({position: 'topleft'});
+      home.onAdd = () => {
+        const d = LF.DomUtil.create('div', 'leaflet-bar osm-home'), a = LF.DomUtil.create('a', '', d);
+        a.href = '#';
+        a.title = '처음 화면(전국)으로 돌아가기';
+        a.setAttribute('role', 'button');
+        a.textContent = '전국';
+        LF.DomEvent.disableClickPropagation(d);
+        LF.DomEvent.on(a, 'click', e => { LF.DomEvent.preventDefault(e); m.fitBounds(area); });
+        return d;
+      };
+      home.addTo(m);
+      /* 마우스 휠 : Ctrl(맥은 command) 키를 누른 채 돌리면 지도를 확대·축소하고, 그냥 돌리면 화면을 넘기며 안내 문구를 잠시 보임 */
+      const tip = document.createElement('div');
+      tip.className = 'osm-wheel-tip';
+      tip.textContent = 'Ctrl 키를 누른 채 마우스 휠을 돌리면 지도가 확대·축소됨';
+      box.appendChild(tip);
+      host._tip = tip;
+      if (!host._wheel) {
+        host._wheel = true;
+        host.addEventListener('wheel', e => {
+          if (e.ctrlKey || e.metaKey || !host._tip) return;
+          e.stopPropagation();
+          host._tip.classList.add('on');
+          clearTimeout(host._tipT);
+          host._tipT = setTimeout(() => host._tip.classList.remove('on'), 1300);
+        }, {capture: true, passive: true});
+      }
       host._osm = m;
       host._dots = LF.layerGroup().addTo(m);
     } else if (shown) {
-      m.getContainer().style.height = Math.round(s.Ht) + 'px';
+      fitBox(host, m.getContainer(), s.Ht);
       m.invalidateSize(false);
     }
     const col = colorOf(cfg);

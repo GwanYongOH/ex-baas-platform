@@ -1,8 +1,10 @@
 /* 화면 1. 현황 진단
  * 관측 기간 이용 실적과 현행 설비 기준 첨두 대기 수준을 요약함.
  * 화면 요소 : 핵심 지표(#ov-kpi), 지도(#ov-map), 전국 시간대별 이용률(#ov-prof), 요일 유형별 실적표(#ov-dtbl),
- *             요일별 세부 현황(#ov-wsite, #ov-wd, #ov-wtbl, #ov-wprof), 날짜별 그림(#ov-daily), 진단 문장(#ov-msg)
- *             지도의 휴게소를 누르면 요일별 세부 현황과 날짜별 그림이 그 휴게소 기준으로 바뀜(자료 : data/site_week.js)
+ *             선택 휴게소의 충전기별 상태(#ov-chg-card), 요일별 세부 현황(#ov-wsite, #ov-wd, #ov-wtbl, #ov-wprof),
+ *             날짜별 그림(#ov-daily), 진단 문장(#ov-msg)
+ *             지도의 휴게소를 누르면 다른 화면으로 넘어가지 않고 충전기별 상태(자료 : data/charger_state.js)와
+ *             요일별 세부 현황·날짜별 그림(자료 : data/site_week.js)이 그 휴게소 기준으로 바뀜
  * 요일별 값은 관측 실적이며, 예측(이용자 모델)에는 요일 유형 두 가지의 이용 형태를 적용함
  */
 (function (B) {
@@ -12,12 +14,20 @@
   const st = {dt: 'all', wd: C.OVERVIEW.weekday, site: ''};   // 지도에 적용할 요일 유형, 요일별 세부 현황에서 선택한 요일, 대상 휴게소(빈 값은 전국)
   const WK = D.weekday;                              // 요일별 관측 실적(자료가 이전 판이면 없음)
   const SW = window.BAAS_SITE_WEEK;                  // 휴게소별 요일 세분 이용률(파일이 없으면 전국만 표시)
+  const CS = window.BAAS_CHARGER_STATE;              // 휴게소별 충전기 상태(파일이 없으면 충전기별 상태 상자를 숨김)
   const WDAY = ['일', '월', '화', '수', '목', '금', '토'];
   const xs48 = Array.from({length: 48}, (_, i) => i);
   const hmTicks = [0, 6, 12, 18, 24, 30, 36, 42].map(i => ({v: i, label: U.hm(i)}));
 
   function init() {
     U.segBind('ov-dt', v => { st.dt = v; render(); });
+    if (CS) {
+      const names = D.sites.map(s => s.name).filter(n => CS.sites[n]).sort((a, b) => a.localeCompare(b, 'ko'));
+      U.options($('#ov-csite'), [{v: '', t: '휴게소 선택'}].concat(names.map(n => ({v: n, t: n}))), '');
+      $('#ov-csite').addEventListener('change', e => setSite(e.target.value));
+    } else {
+      $('#ov-chg-card').style.display = 'none';
+    }
     if (!WK) {   // 이전 판 자료에는 요일별 실적이 없으므로 해당 상자를 숨김
       ['#ov-wtbl', '#ov-daily'].forEach(q => { $(q).closest('.card').style.display = 'none'; });
       return;
@@ -27,7 +37,7 @@
     if (SW) {
       const names = D.sites.map(s => s.name).filter(n => SW.sites[n]).sort((a, b) => a.localeCompare(b, 'ko'));
       U.options($('#ov-wsite'), [{v: '', t: '전국(224개소)'}].concat(names.map(n => ({v: n, t: n}))), '');
-      $('#ov-wsite').addEventListener('change', e => { st.site = e.target.value; renderWeekday(); });
+      $('#ov-wsite').addEventListener('change', e => setSite(e.target.value));
     } else {
       $('#ov-wsite').closest('.ctl').style.display = 'none';
     }
@@ -53,7 +63,8 @@
     res.rows.forEach(r => { cnt[r.band]++; });
     $('#ov-map-cap').textContent = '현행 충전기 수 기준, 겨울 첨두(전국 계절지수)의 첨두 시간대 평균 대기(' + C.DAYTYPE_LABEL[st.dt] + ' 이용 형태)';
     $('#ov-map-lg').innerHTML = U.legend(C.BANDS.map(b => ({label: b + ' ' + cnt[b] + '개소', color: C.BAND_COLOR[b], type: 'dot'})));
-    CH.map($('#ov-map'), res.rows, {maxH: C.OVERVIEW.mapMaxHeight, tip: B.siteTip, onClick: s => (SW ? selectSite(s.name) : B.goSite(s.name))});
+    st.res = res;
+    drawMap();
 
     /* 전국 시간대별 이용률 */
     const xs = xs48;
@@ -71,6 +82,7 @@
       ds.map(r => '<tr><td class="l"><span class="band-cell"><i class="sq" style="background:' + C.DAYTYPE_COLOR[r.요일유형] + '"></i>' + r.요일유형 + '</span></td><td>' +
         r.일수 + '</td><td>' + nf(r.일평균세션) + '</td><td>' + nf(r.평균충전분, 1) + '</td><td>' + nf(r.전국첨두배수, 2) + '</td><td class="c">' + r.첨두시각 + '</td></tr>'));
 
+    renderCharger();
     renderWeekday();
 
     /* 진단 문장 */
@@ -97,18 +109,70 @@
     }).filter(r => r.일수 > 0);
   }
 
-  /* 지도에서 휴게소를 누르면 요일별 세부 현황의 대상을 그 휴게소로 바꾸고 해당 상자로 이동함 */
-  function selectSite(name) {
-    if (!SW || !SW.sites[name]) return;
-    st.site = name;
+  /* 지도 : 선택한 휴게소를 크게 표시함. 점을 누르면 다른 화면으로 넘어가지 않고 아래 상자의 대상만 바꿈 */
+  function drawMap() {
+    if (!st.res) return;
+    CH.map($('#ov-map'), st.res.rows, {maxH: C.OVERVIEW.mapMaxHeight, tip: B.siteTip, selected: st.site, onClick: s => setSite(s.name, true)});
+  }
+
+  /* 대상 휴게소 바꾸기 : 지도 표시, 충전기별 상태, 요일별 세부 현황을 함께 바꾸고, 지도에서 누른 경우 충전기별 상태 상자가 보이도록 화면을 옮김 */
+  function setSite(name, scroll) {
+    st.site = name || '';
+    drawMap();
+    renderCharger();
     renderWeekday();
-    $('#ov-wtbl').closest('.card').scrollIntoView({behavior: 'smooth', block: 'start'});
+    if (scroll && CS) $('#ov-chg-card').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+
+  /* 선택 휴게소의 충전기별 상태 : 관측 기간 30분 회차 가운데 충전기마다 응답한 회차의 상태 구성(data/charger_state.js) */
+  const CST = C.CHG_STATE;
+  const typeName = c => (c == null ? '확인 불가' : C.CHGER_TYPE[c] || '기타(코드 ' + c + ')');
+  const dLabel = t => +t.slice(0, 4) + '. ' + +t.slice(5, 7) + '. ' + +t.slice(8, 10) + '.';
+  function renderCharger() {
+    if (!CS) return;
+    const S = st.site ? siteOf(st.site) : null, R = S ? CS.sites[S.name] : null;
+    $('#ov-csite').value = R ? S.name : '';
+    $('#ov-chg-body').style.display = R ? '' : 'none';
+    const per = dLabel(CS.period[0]) + '~' + dLabel(CS.period[1]).slice(6);
+    if (!R) {
+      $('#ov-chg-name').textContent = '';
+      $('#ov-chg-cap').textContent = '지도의 점을 누르거나 대상에서 휴게소를 고르면 그 휴게소의 충전기마다 관측 기간(' + per +
+        ')의 상태 구성(충전 중, 충전 대기, 점검·운영 중지, 통신 이상·상태 미확인)이 표시됨';
+      return;
+    }
+    $('#ov-chg-name').textContent = S.name + ' · ' + S.route + ' ' + S.dir + ' · ' + S.hq + ' · 분석 대상 급속충전기 ' + R.length + '기';
+    $('#ov-chg-cap').textContent = '관측 기간(' + per + ') 30분 회차 ' + nf(CS.slots) + '회 가운데 각 충전기가 응답한 회차의 상태 비율임. 충전 중 비율이 충전기 이용률임';
+    const f = v => v / CS.unit, ok = R.filter(r => r[4] > 0);
+    const avg = k => (ok.length ? ok.reduce((x, r) => x + f(r[k]), 0) / ok.length : null);
+    const us = ok.map(r => f(r[5])), kws = R.map(r => r[3]).filter(v => v != null);
+    const types = {};
+    R.forEach(r => { const t = typeName(r[2]); types[t] = (types[t] || 0) + 1; });
+    const kwLo = Math.min.apply(null, kws), kwHi = Math.max.apply(null, kws);
+    const kwTxt = kws.length ? (kwLo === kwHi ? nf(kwLo) : nf(kwLo) + '~' + nf(kwHi)) + 'kW' : '';
+    const v45 = avg(7), ve = avg(8);
+    $('#ov-chg-kpi').innerHTML =
+      U.kpi('충전기', nf(R.length), '기', Object.keys(types).map(t => t + ' ' + types[t] + '기').join(', ') + (kwTxt ? ', 출력 ' + kwTxt : '')) +
+      U.kpi('충전 중 비율(이용률)', ok.length ? nf(avg(5) * 100, 1) : '', ok.length ? '%' : '', ok.length ? '충전기 평균, 충전기별 ' + U.pc(Math.min.apply(null, us)) + '~' + U.pc(Math.max.apply(null, us)) : '응답 자료 없음', true) +
+      U.kpi('충전 대기 비율', ok.length ? nf(avg(6) * 100, 1) : '', ok.length ? '%' : '', '바로 이용할 수 있었던 회차의 비율, 충전기 평균') +
+      U.kpi('점검·운영 중지, 통신 이상 비율', ok.length ? nf((v45 + ve) * 100, 1) : '', ok.length ? '%' : '', ok.length ? '점검·운영 중지 ' + U.pc(v45) + ', 통신 이상·상태 미확인 ' + U.pc(ve) : '');
+    $('#ov-chg-lg').innerHTML = U.legend(CST.map(c => ({label: c.label, color: c.color})));
+    const bar = r => '<div class="stk">' + CST.map((c, i) => {
+      const v = r[5 + i];
+      return v ? '<i style="width:' + (v / 10).toFixed(1) + '%;background:' + c.color + '" title="' + c.label + ' ' + nf(v / 10, 1) + '%"></i>' : '';
+    }).join('') + '</div>';
+    const p1 = v => nf(v / 10, 1) + '%';
+    $('#ov-chg-tbl').innerHTML = U.table(['충전기(충전소 ID-충전기 ID)', '충전기 타입', '출력(kW)', '응답 회차', '상태 구성'].concat(CST.map(c => c.label)),
+      R.map(r => '<tr><td class="l">' + r[0] + '-' + r[1] + '</td><td class="l">' + typeName(r[2]) + '</td><td>' + (r[3] == null ? '' : nf(r[3])) + '</td>' +
+        (r[4] ? '<td>' + nf(r[4]) + '회(' + U.pc(r[4] / CS.slots) + ')</td><td class="l">' + bar(r) + '</td>' + [5, 6, 7, 8].map(k => '<td>' + p1(r[k]) + '</td>').join('')
+          : '<td>0회</td><td class="l na" colspan="' + (CST.length + 1) + '">관측 기간에 응답한 회차가 없어 상태를 산정하지 않음</td>') + '</tr>'));
+    const slow = R.filter(r => r[2] === '02' || r[2] === '08' || (r[3] != null && r[3] < 50)).length;
+    $('#ov-chg-note').textContent = (slow ? '이 휴게소의 분석 대상 충전기 목록에는 출력 50kW 미만 충전기 ' + slow + '기가 포함되어 있음. ' : '') + '상태 코드는 한국환경공단 전기자동차 충전소 정보 기준이며, 점검·운영 중지는 점검 중과 운영 중지, 통신 이상·상태 미확인은 통신 이상과 상태 미확인을 합한 값임. ' +
+      '응답 회차는 관측 기간 30분 회차 ' + nf(CS.slots) + '회 가운데 해당 충전기가 응답에 포함된 회차이며, 충전 중 비율의 충전기 평균은 지도와 표의 휴게소 이용률과 같음. 충전기 타입과 출력은 관측 기간 마지막 응답 기준임';
   }
 
   function renderWeekday() {
     if (!WK) return;
     const site = st.site && SW && SW.sites[st.site] ? st.site : '';
-    st.site = site;
     if (SW) $('#ov-wsite').value = site;
     const S = site ? siteOf(site) : null;
     const rows = site ? siteRows(site) : WK.rows, sel = rows.find(r => r.요일 === st.wd) || rows[0];
