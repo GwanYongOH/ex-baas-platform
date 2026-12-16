@@ -1,13 +1,14 @@
 /* 화면. 실시간 현황(실시간판 전용)
  * 수집·예측 프로그램(collect.py)이 쓴 data/live.js 를 읽어 표시함. 집계, 대체, 달력 기준 이용률, 단기 예측은 모두 collect.py 가 계산하고
  * 이 파일은 표시만 담당함.
- * 화면 요소 : 수집 상태(#lv-status), 핵심 지표(#lv-kpi), 지도(#lv-map), 전국 추이·예측(#lv-chart), 예측표(#lv-fc), 휴게소별 표(#lv-tbl)
+ * 화면 요소 : 수집 상태(#lv-status), 핵심 지표(#lv-kpi), 지도(#lv-map), 전국 추이·예측(#lv-chart), 예측표(#lv-fc),
+ *             선택 휴게소의 현재 상태(#lv-site-card), 휴게소별 표(#lv-tbl). 지도의 점이나 표의 행을 누르면 선택 휴게소가 바뀜
  */
 (function (B) {
   'use strict';
   const C = B.C, L = C.LIVE, U = B.U, D = B.D, CH = B.CH;
   const $ = U.$, nf = U.nf, pc = U.pc;
-  const st = {hq: '', q: '', sort: 'u', desc: true};
+  const st = {hq: '', q: '', sort: 'u', desc: true, site: ''};   // 표 거르기·정렬, 선택한 휴게소
   let lastSeen = null, cur = null;
 
   /* 1. 시각 도구 : 'YYYY-MM-DD HH:MM' 문자열을 한국 시각 그대로 다룸 */
@@ -35,10 +36,12 @@
       const th = ev.target.closest('th[data-k]');
       if (th) { st.desc = st.sort === th.dataset.k ? !st.desc : true; st.sort = th.dataset.k; table(); return; }
       const tr = ev.target.closest('tr[data-n]');
-      if (tr) B.goSite(tr.dataset.n);
+      if (tr) selectSite(tr.dataset.n);
     });
     $('#lv-csv').addEventListener('click', csv);
+    $('#lv-site-ops').addEventListener('click', () => { if (st.site) B.goSite(st.site); });
     setInterval(reload, L.reloadMin * 60000);
+    reload();   // 새로 고침 직후 웹브라우저나 웹 서버에 남아 있던 이전 자료 대신 최신 자료를 바로 다시 읽음
   }
 
   /* 3. 화면 자료 정리 */
@@ -68,7 +71,9 @@
     const age = (Date.now() - toDate(V.collected).getTime()) / 60000;
     let msg = '수집 회차 <b>' + fmtT(cur.t0) + '</b>';
     if (!fail) msg += ' · 분석 대상 충전기 ' + nf(V.expected) + '기 가운데 <b>' + nf(V.matched) + '기</b> 응답';
-    msg += ' · 최근 24시간 관측 ' + nf(V.day.obs) + '회차, 대체 ' + nf(V.day.fill) + '회차 · 자료 한국환경공단 전기자동차 충전소 정보';
+    const so = V.source || {};
+    const srcTxt = so.type === 'json' ? '수집 파일 ' + nf(so.files) + '개, ' + so.run.slice(11) + ' 시작 회차' : (so.type === 'api' ? 'API 호출 ' + nf(V.calls) + '회' : '');
+    msg += ' · 최근 24시간 관측 ' + nf(V.day.obs) + '회차, 대체 ' + nf(V.day.fill) + '회차 · 자료 한국환경공단 전기자동차 충전소 정보' + (srcTxt ? '(' + srcTxt + ')' : '');
     if (fail) msg += '<br><b>이 회차는 수집 오류로 대체값을 표시함.</b> ' + (V.lastOk ? '마지막 관측(' + fmtT(toDate(V.lastOk)) + ')과 달력 기준 이용률로 추정한 값이며' : '달력 기준 이용률로 추정한 값이며') +
       ', 다음 수집이 정상적으로 끝나면 관측 사이의 보간값으로 바뀜. 오류 내용: ' + (V.error || '확인되지 않음');
     if (V.example) msg += '<br><b>예시 자료임.</b> 수집을 시작하기 전 화면 확인을 위해 기존 수집 자료의 한 회차를 넣어 둔 것이며 현재 상태가 아님. 수집을 시작하면 실제 수집 자료로 바뀜.';
@@ -93,7 +98,7 @@
       order: r => (r.u == null ? -1 : r.u),
       tip: r => U.tipHTML(r.site.name, [['노선·방향', r.site.route + ' ' + r.site.dir], ['구분', r.est ? '대체값(추정)' : '관측'], ['충전기', nf(r.n) + '기'], ['충전 중', nf(r.chg, r.est ? 1 : 0) + '기'],
         ['충전 대기', r.free == null ? '' : nf(r.free) + '기'], ['이용률', r.u == null ? '자료 없음' : pc(r.u)], ['달력 기준', pc(r.cal)]].filter(x => x[1] !== '')),
-      onClick: s => B.goSite(s.name)
+      onClick: s => selectSite(s.name)
     });
 
     chart();
@@ -108,6 +113,7 @@
       V.fc.map(f => { const e = ev[f.min]; return '<tr><td class="c">' + hmOf(toDate(f.t)) + ' (' + f.min + '분 뒤)</td><td>' + pc(f.cal) + '</td><td><b>' + pc(f.pred) + '</b></td><td>' + pp(hz[f.min].maeNat) +
         '</td><td>' + (e ? pp(e.mae) + ' (' + nf(e.n) + '회)' : '기록 누적 중') + '</td></tr>'; }));
     table();
+    siteDetail();
 
     const a = V.model.horizon[0], z = V.model.horizon[V.model.horizon.length - 1], h60 = V.model.horizon.find(h => h.min === 60) || a, P = V.profile;
     $('#lv-note').innerHTML = '달력 기준 이용률은 누적 자료의 최근 ' + P.weeks + '주 관측(' + nf(P.slots) + '회차, ' + (P.from ? fmtT(toDate(P.from)) + '부터 ' + fmtT(toDate(P.to)) + '까지' : '') +
@@ -140,6 +146,64 @@
         {name: '단기 예측', color: col.second, y: pred, width: 2.2, markers: true}],
       tip: i => U.tipHTML(fmtT(when[i]), [['관측', obs[i] == null ? '' : pc(obs[i]), col.navy], ['대체', fill[i] == null ? '' : pc(fill[i]), L.fillColor],
         ['단기 예측', pred[i] == null || xs[i] === 0 ? '' : pc(pred[i]), col.second], ['달력 기준', pc(cal[i]), col.ref]].filter(r => r[1] !== ''))
+    });
+  }
+
+  /* 6. 선택 휴게소의 현재 상태 : 지도나 표에서 고른 휴게소의 현재 상태, 최근 12시간 추이와 3시간 이내 예측 */
+  function selectSite(name) {
+    st.site = name;
+    siteDetail();
+    $('#lv-site-card').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+  function siteDetail() {
+    if (!cur) return;
+    const r = st.site ? cur.rows.find(x => x.site.name === st.site) : null;
+    $('#lv-site-ops').style.display = r ? '' : 'none';
+    $('#lv-site-body').style.display = r ? '' : 'none';
+    if (!r) {
+      $('#lv-site-name').textContent = '';
+      $('#lv-site-cap').textContent = '지도의 점이나 아래 표의 행을 누르면 해당 휴게소의 현재 상태, 최근 12시간 이용률 추이, 3시간 이내 예측이 표시됨';
+      return;
+    }
+    const s = r.site, V = cur.V, band = bandOf(r.u), h60 = V.model.horizon.find(h => h.min === 60) || V.model.horizon[0];
+    $('#lv-site-name').textContent = s.name + ' · ' + s.route + ' ' + s.dir + ' · ' + s.hq + ' · 분석 대상 급속충전기 ' + s.c + '기';
+    $('#lv-site-cap').textContent = '수집 회차 ' + fmtT(cur.t0) + ' 기준' + (r.est ? '. 이번 회차에 이 휴게소의 응답이 없어 직전 관측과 달력 기준으로 추정한 값을 표시함' : '');
+    $('#lv-site-kpi').innerHTML =
+      U.kpi('충전 중' + (r.est ? '(추정)' : ''), nf(r.chg, r.est ? 1 : 0), '기', '응답 충전기 ' + nf(r.n) + '기 기준') +
+      U.kpi('충전 대기(이용 가능)', r.free == null ? '' : nf(r.free), r.free == null ? '' : '기', r.free == null ? '추정 회차에는 산정하지 않음' : (r.free === 0 ? '바로 이용할 수 있는 충전기 없음' : '바로 이용할 수 있는 충전기')) +
+      U.kpi('그 밖의 상태', r.etc == null ? '' : nf(r.etc), r.etc == null ? '' : '기', '통신 이상, 운영 중지, 점검 중, 상태 미확인') +
+      U.kpi('현재 이용률', r.u == null ? '자료 없음' : nf(r.u * 100, 1), r.u == null ? '' : '%', '달력 기준 ' + pc(r.cal) + (band ? ' · ' + band.label + ' 구간' : ''), true) +
+      U.kpi('1시간 뒤 예측 이용률', r.p60 == null ? '' : nf(r.p60 * 100, 1), r.p60 == null ? '' : '%', '참고값(휴게소 단위 예측 오차가 큼)', true);
+    $('#lv-site-note').textContent = '휴게소 이용률은 응답 충전기 가운데 충전 중인 충전기의 비율이며, 충전기 수가 적어 한두 기의 상태 변화에도 값이 크게 바뀜. 검증 구간(' +
+      V.model.test + ')에서 휴게소 단위 ' + h60.min + '분 뒤 예측의 평균 절대 오차는 달력 기준만 쓸 때 ' + pp(h60.maeSiteCal) + ', 보정 후 ' + pp(h60.maeSite) + '였으므로 예측값은 참고 수준으로 해석함';
+    const H = V.siteHist && V.siteHist[s.name];
+    if (!H) {
+      $('#lv-site-lg').innerHTML = '';
+      $('#lv-site-chart').innerHTML = '<div class="hint">휴게소별 추이는 수집 프로그램을 새 판으로 다시 시작한 뒤의 수집 자료부터 표시됨</div>';
+      return;
+    }
+    const f1 = v => (v == null ? null : v / 1000), back = H.u.length - 1, fwd = H.fc.length;
+    const xs = [], obs = [], fill = [], cal = [], pred = [], when = [];
+    H.u.forEach((v, i) => {
+      const h = V.hist[i] || {};
+      xs.push(i - back); when.push(toDate(h.t || V.slot)); cal.push(f1(H.cal[i]));
+      obs.push(h.src === 'obs' ? f1(v) : null); fill.push(h.src === 'fill' ? f1(v) : null); pred.push(i === back ? f1(v) : null);
+    });
+    H.fc.forEach((v, i) => { xs.push(i + 1); when.push(toDate(V.fc[i].t)); cal.push(f1(H.fcal[i])); obs.push(null); fill.push(null); pred.push(f1(v)); });
+    const ymax = U.niceMax(Math.max.apply(null, cal.concat(obs, fill, pred, [0.1]).filter(v => v != null)) * 1.1);
+    const ticks = [];
+    for (let i = -back; i <= fwd; i += 4) ticks.push({v: i, label: hmOf(when[i + back])});
+    const col = C.COLOR, any = fill.some(v => v != null);
+    $('#lv-site-lg').innerHTML = U.legend([{label: '관측', color: col.navy, type: 'line'}].concat(any ? [{label: '대체(보간·추정)', color: L.fillColor, type: 'line'}] : [],
+      [{label: '단기 예측', color: col.second, type: 'line'}, {label: '달력 기준', color: col.ref, type: 'line'}]));
+    CH.line($('#lv-site-chart'), {
+      x: xs, xDomain: [-back, fwd], yDomain: [0, ymax], yFmt: v => nf(v * 100) + '%', height: 240, xTicks: ticks, yTitle: '충전기 이용률',
+      bands: [{x0: 0, x1: fwd, fill: col.evidence, label: '예측 구간'}],
+      vlines: [{x: 0, label: '수집 ' + hmOf(cur.t0), color: col.navy}],
+      series: [{name: '달력 기준', color: col.ref, y: cal, width: 1.4}, {name: '대체', color: L.fillColor, y: fill, width: 2.2, markers: true},
+        {name: '관측', color: col.navy, y: obs, width: 2.2, markers: true}, {name: '단기 예측', color: col.second, y: pred, width: 2.2, markers: true}],
+      tip: i => U.tipHTML(s.name + ' · ' + fmtT(when[i]), [['관측', obs[i] == null ? '' : pc(obs[i]), col.navy], ['대체', fill[i] == null ? '' : pc(fill[i]), L.fillColor],
+        ['단기 예측', pred[i] == null || xs[i] === 0 ? '' : pc(pred[i]), col.second], ['달력 기준', pc(cal[i]), col.ref]].filter(x => x[1] !== ''))
     });
   }
 
