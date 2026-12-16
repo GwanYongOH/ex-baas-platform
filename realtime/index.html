@@ -13,7 +13,7 @@
 <title>ex-BaaS 통합 플랫폼</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='9' fill='%230b3c4d'/%3E%3Crect x='12.4' y='10.6' width='19.2' height='25.4' rx='3.6' fill='none' stroke='%23ffffff' stroke-width='2.3'/%3E%3Crect x='17.8' y='6.6' width='8.4' height='3.3' rx='1.3' fill='%23ffffff'/%3E%3Cpath d='M16.9 32.6 L20.5 14.8 M27.1 32.6 L23.5 14.8' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M22 31.6 V15.6' stroke='%232fd39b' stroke-width='1.9' stroke-dasharray='3.2 2.6' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../offline/assets/leaflet.css?v=c02c12fe">
-<link rel="stylesheet" href="../offline/assets/style.css?v=820d7699">
+<link rel="stylesheet" href="../offline/assets/style.css?v=16aa9043">
 </head>
 <body>
 
@@ -197,34 +197,56 @@
 
   <!-- 2. 이용자 모델 -->
   <section class="page" id="p-user">
-    <div class="page-h"><h2>이용자 모델</h2><span class="desc">방문 예정 일시의 휴게소 충전기 이용률과 평균 대기시간 예측</span></div>
+    <div class="page-h"><h2>이용자 모델</h2><span class="desc">휴게소에 들르기 전에 방문 일시의 충전기 혼잡 수준과 예측 평균 대기시간을 확인하는 화면</span></div>
+    <ol class="u-steps">
+      <li><b>1</b><span><em>휴게소 선택</em>이름으로 찾거나 노선과 휴게소 목록에서 고름</span></li>
+      <li><b>2</b><span><em>방문 일시 선택</em>날짜와 30분 단위 방문 시각을 고름</span></li>
+      <li><b>3</b><span><em>결과 확인</em>혼잡 수준, 시간대별 예측, 인근 휴게소를 비교함</span></li>
+    </ol>
     <div class="grid g-side">
       <div>
       <div class="card ctl-panel">
-        <div class="ctl-t">예측 조건</div>
+        <div class="ctl-t"><span class="stepno">1</span>휴게소 선택</div>
+        <div class="ctl">
+          <label for="u-find">휴게소 이름으로 찾기</label>
+          <input type="search" id="u-find" list="u-find-list" placeholder="예: 이서, 덕평, 망향" autocomplete="off"><datalist id="u-find-list"></datalist>
+          <div class="hint" id="u-find-msg">이름의 일부를 입력하면 해당 휴게소 목록이 나타남</div>
+        </div>
         <div class="ctl"><label for="u-route">노선</label><select id="u-route"></select></div>
-        <div class="ctl"><label for="u-site">휴게소</label><select id="u-site"></select></div>
-        <div class="ctl"><label for="u-date">방문 예정일</label><input type="date" id="u-date"></div>
-        <div class="ctl"><label for="u-time">방문 예정 시각</label><select id="u-time"></select></div>
+        <div class="ctl"><label for="u-site">휴게소(진행 방향)</label><select id="u-site"></select></div>
+        <div class="ctl-t"><span class="stepno">2</span>방문 일시 선택</div>
         <div class="ctl">
-          <span class="lbl">요일 유형</span>
-          <div class="seg" id="u-dt"><button data-v="auto" class="on">자동 판정</button><button data-v="평일">평일</button><button data-v="주말·공휴일">주말·공휴일</button></div>
-          <div class="hint" id="u-dtinfo"></div>
+          <label for="u-date">방문 예정일</label><input type="date" id="u-date">
+          <div class="chips" id="u-qd"></div>
         </div>
         <div class="ctl">
-          <span class="lbl">수요 전망</span>
-          <div class="seg" id="u-gr"><button data-v="none" class="on">관측 기준</button><button data-v="보수">보수</button><button data-v="중립">중립</button><button data-v="긍정">긍정</button></div>
-          <div class="hint" id="u-grinfo"></div>
+          <label for="u-time">방문 예정 시각(30분 단위)</label><select id="u-time"></select>
+          <div class="chips"><button type="button" class="chip" id="u-now">지금 시각</button></div>
+          <div class="hint" id="u-dayline"></div>
         </div>
+        <details class="u-adv" id="u-adv">
+          <summary>세부 설정(선택 사항)</summary>
+          <div class="ctl">
+            <span class="lbl">요일 유형</span>
+            <div class="seg" id="u-dt"><button data-v="auto" class="on">자동 판정</button><button data-v="평일">평일</button><button data-v="주말·공휴일">주말·공휴일</button></div>
+            <div class="hint" id="u-dtinfo"></div>
+          </div>
+          <div class="ctl">
+            <span class="lbl">전기차 증가 반영(수요 전망 시나리오)</span>
+            <div class="seg" id="u-gr"><button data-v="none" class="on">반영 안 함</button><button data-v="보수">보수</button><button data-v="중립">중립</button><button data-v="긍정">긍정</button></div>
+            <div class="hint" id="u-grinfo"></div>
+          </div>
+        </details>
       </div>
       <div class="card mt">
-        <div class="ctl-t">선택 휴게소 개요</div>
+        <div class="ctl-t">휴게소 충전기 정보</div>
         <table class="kv" id="u-info"></table>
         <div class="hint" id="u-info-note"></div>
       </div>
       </div>
       <div>
-        <div class="grid g-4" id="u-kpi"></div>
+        <div class="u-sum" id="u-sum"></div>
+        <div class="grid g-4 mt" id="u-kpi"></div>
         <div class="card mt">
           <h3 id="u-title"></h3>
           <div class="cap" id="u-cap"></div>
@@ -233,12 +255,15 @@
           <div class="legend" id="u-strip-lg"></div>
         </div>
         <div class="card mt">
-          <h3>동일 노선·방향 인근 휴게소 비교</h3>
+          <h3>같은 노선·방향의 인근 휴게소</h3>
           <div class="cap" id="u-alt-cap"></div>
           <div class="tbl-wrap"><table class="tbl" id="u-alt"></table></div>
         </div>
-        <div class="hint mt" id="u-note"></div>
       </div>
+    </div>
+    <div class="card mt u-guide">
+      <h3>예측값을 볼 때 유의할 점</h3>
+      <ol id="u-note"></ol>
     </div>
   </section>
 
@@ -375,20 +400,20 @@
 <script src="../offline/data/charger_state.js?v=1667cff1"></script>
 <script src="../offline/data/geo.js?v=e926ef2a"></script>
 <!-- 설정, 계산, 공통 도구 -->
-<script src="../offline/js/config.js?v=24c86b60"></script>
+<script src="../offline/js/config.js?v=d40006e9"></script>
 <script src="js/live_config.js?v=8343c46a"></script>
 <script src="../offline/js/engine.js?v=b44602bf"></script>
 <script src="../offline/js/ui.js?v=6810589a"></script>
 <script src="../offline/js/leaflet.js?v=4c58d6ab"></script>
-<script src="../offline/js/charts.js?v=2e08287d"></script>
+<script src="../offline/js/charts.js?v=8e0ec805"></script>
 <!-- 화면 -->
 <script src="../offline/js/pages/overview.js?v=d47a939c"></script>
-<script src="../offline/js/pages/user.js?v=f9b9f4d8"></script>
+<script src="../offline/js/pages/user.js?v=226e4dbc"></script>
 <script src="../offline/js/pages/operator.js?v=344a00a1"></script>
 <script src="../offline/js/pages/policy.js?v=1bd68068"></script>
 <script src="../offline/js/pages/method.js?v=8ebd3b0f"></script>
 <script src="data/live.js"></script>
-<script src="js/live.js?v=eaf23e14"></script>
+<script src="js/live.js?v=4fa49196"></script>
 <script src="../offline/js/main.js?v=1fadb5db"></script>
 </body>
 </html>

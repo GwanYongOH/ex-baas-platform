@@ -253,3 +253,36 @@ svg text { font-family: var(--f-base); }
 .ev-pin svg { display: block; }
 .legend svg.ev-lg { width: 11px; height: 13px; margin-right: 5px; vertical-align: -2px; }
 
+
+/* 이용자 모델 : 처음 쓰는 이용자를 위한 이용 순서, 단계 번호, 결과 요약 */
+.u-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0 0 16px; padding: 0; }
+.u-steps li { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 9px 14px; font-size: 12.5px; color: var(--ink-3); }
+.u-steps li em { font-style: normal; font-family: var(--f-bold); font-weight: 700; color: var(--ink); margin-right: 7px; }
+.u-steps li b, .stepno { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 12px; }
+.stepno { width: 19px; height: 19px; font-size: 11px; margin-right: 7px; vertical-align: 1px; font-family: var(--f-bold); }
+.ctl-panel .ctl-t:not(:first-child) { margin-top: 20px; }
+input[type=search] { font-family: var(--f-base); font-size: 13.5px; padding: 7px 9px; border: 1px solid #c4ccd5; border-radius: 2px; background: #fff; color: var(--ink-2); width: 100%; box-sizing: border-box; }
+button.chip { font-family: var(--f-base); line-height: 1.4; }
+.chip.on { border-color: var(--brand); background: var(--brand); color: #fff; }
+details.u-adv { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 11px; }
+details.u-adv summary { cursor: pointer; font-size: 13px; color: var(--navy); font-family: var(--f-bold); font-weight: 700; list-style: none; user-select: none; }
+details.u-adv summary::-webkit-details-marker { display: none; }
+details.u-adv summary:before { content: ""; display: inline-block; width: 0; height: 0; border-left: 5px solid var(--navy); border-top: 4px solid transparent; border-bottom: 4px solid transparent; margin-right: 8px; vertical-align: 1px; transition: transform .15s; }
+details.u-adv[open] summary:before { transform: rotate(90deg); }
+details.u-adv[open] summary { margin-bottom: 12px; }
+.u-sum { display: grid; grid-template-columns: 178px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; }
+.u-lv { padding: 16px 18px; border-left: 7px solid var(--lv, var(--navy)); background: #f4f8f8; display: flex; flex-direction: column; justify-content: center; }
+.u-lv span { font-size: 12px; color: var(--ink-3); }
+.u-lv b { font-size: 30px; color: var(--brand); line-height: 1.3; margin: 3px 0 2px; }
+.u-lv.crit b { color: var(--crit); }
+.u-lv small { font-size: 12.5px; color: var(--ink-2); }
+.u-sum-b { padding: 14px 20px 14px; font-size: 13.5px; color: var(--ink-2); line-height: 1.75; }
+.u-sum-h { font-family: var(--f-bold); font-weight: 700; color: var(--ink); font-size: 15px; margin-bottom: 5px; }
+.u-sum-h small { font-family: var(--f-base); font-weight: 400; color: var(--ink-3); font-size: 12.5px; margin-left: 8px; }
+.u-sum-b p { margin: 0 0 2px; }
+.u-sum-b b { color: var(--brand); }
+.u-sum-b p.u-sum-x { color: var(--ink-3); font-size: 12.5px; }
+.u-sum-f { display: flex; align-items: center; gap: 12px; margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--line); flex-wrap: wrap; }
+.u-sum-f .hint { margin: 0; flex: 1 1 260px; }
+.u-guide ol { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); line-height: 1.7; word-break: keep-all; columns: 2; column-gap: 36px; }
+.u-guide li { margin-bottom: 7px; break-inside: avoid; padding-left: 2px; }

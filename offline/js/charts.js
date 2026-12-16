@@ -19,7 +19,8 @@
    * cfg.hlines   [{y, label, color}]       가로 기준선
    * cfg.vlines   [{x, label, color}]       세로 표시선
    * cfg.strip    {cells: [색...], label}   그림 아래 칸 띠(시간대별 대기 구간 등)
-   * cfg.tip(i)   i 번째 x 의 말풍선 내용 */
+   * cfg.tip(i)   i 번째 x 의 말풍선 내용
+   * cfg.onPick(i) 그림을 누르면 가장 가까운 i 번째 x 를 넘겨받음(cfg.tip 이 있을 때만) */
   CH.line = function (host, cfg) {
     host.innerHTML = '';
     const W = Math.max(260, host.clientWidth || 560), Ht = cfg.height || 240;
@@ -100,10 +101,18 @@
       const cross = svg('line', {y1: m.t, y2: m.t + ih, stroke: '#8a9099', visibility: 'hidden'}, root);
       const dots = cfg.series.map(s => svg('circle', {r: 4.5, fill: s.color, stroke: '#fff', 'stroke-width': 2, visibility: 'hidden'}, root));
       const ov = svg('rect', {x: m.l, y: m.t, width: iw, height: ih + stripH, fill: 'transparent'}, root);
-      ov.addEventListener('mousemove', ev => {
+      const nearest = ev => {
         const r = root.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
         let bi = 0, bd = Infinity;
         xs.forEach((x, i) => { const d = Math.abs(X(x) - px); if (d < bd) { bd = d; bi = i; } });
+        return bi;
+      };
+      if (cfg.onPick) {
+        ov.style.cursor = 'pointer';
+        ov.addEventListener('click', ev => { U.hideTip(); cfg.onPick(nearest(ev)); });
+      }
+      ov.addEventListener('mousemove', ev => {
+        const bi = nearest(ev);
         cross.setAttribute('x1', X(xs[bi]));
         cross.setAttribute('x2', X(xs[bi]));
         cross.setAttribute('visibility', 'visible');

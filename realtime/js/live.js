@@ -332,5 +332,11 @@
       listed().map(r => [r.site.name, r.site.hq, r.site.route, r.site.dir, r.est ? '대체' : '관측', r.n, r.chg, r.free, r.etc, f4(r.u), f4(r.cal), f4(r.p60), cur.V.slot]));
   }
 
+  /* 다른 화면(이용자 모델)에서 휴게소를 넘겨받아 실시간 현황 탭을 열고 그 휴게소를 선택함 */
+  B.liveSelect = function (name) {
+    B.show('p-live');
+    selectSite(name);
+  };
+
   B.pages['p-live'] = {init, render};
 })(window.BAAS);
