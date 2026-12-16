@@ -116,6 +116,11 @@
     table(res);
     stages();
     hqNeed(res);
+    /* 휴게소별 산정 결과 표 상자 높이를 왼쪽 열(조건, 연도별·본부별 설비 소요)에 맞춰 두 열 아래 빈 칸을 없앰 */
+    const w = $('#p-tbl').closest('.tbl-wrap');
+    w.style.maxHeight = '';
+    const h = U.fitRow($('#p-pol .g-side'), w, 300);
+    if (h) w.style.maxHeight = h + 'px';
   }
 
   /* 본부별 설비 소요 : 오른쪽 산정 결과(휴게소별)를 본부별로 합계함 */
