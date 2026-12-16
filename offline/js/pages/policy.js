@@ -115,6 +115,18 @@
     swapOutlook();
     table(res);
     stages();
+    hqNeed(res);
+  }
+
+  /* 본부별 설비 소요 : 오른쪽 산정 결과(휴게소별)를 본부별로 합계함 */
+  function hqNeed(res) {
+    const rows = res.rows, hqs = Array.from(new Set(rows.map(r => r.site.hq)));
+    const sum = rs => ({plug: rs.reduce((x, r) => x + r.base, 0), mix: rs.reduce((x, r) => x + r.addMixed, 0), bss: rs.filter(r => r.bss).length});
+    const list = hqs.map(h => Object.assign({h}, sum(rows.filter(r => r.site.hq === h)))).sort((a, b) => b.plug - a.plug || b.mix - a.mix || a.h.localeCompare(b.h, 'ko'));
+    const tot = sum(rows);
+    $('#p-hq-cap').textContent = '오른쪽 산정 결과를 본부별로 합계한 값임. 단위는 충전기 기, 교환소 개소임';
+    const tr = (x, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="l">' + x.h + '</td><td>' + nf(x.plug) + '</td><td>' + nf(x.mix) + '</td><td>' + nf(x.bss) + '</td></tr>';
+    $('#p-hq').innerHTML = U.table(['본부', '플러그인 단독 증설', '혼합 확충 추가 충전기', '교환소'], list.map(x => tr(x)).concat([tr(Object.assign({h: '합계'}, tot), 'tot')]));
   }
 
   /* 연도별 설비 소요 : 오른쪽 산정과 같은 조건에서 목표 연도만 P.stageYears 의 각 연도로 바꾸어 계산함(시나리오 전망일 때만) */
