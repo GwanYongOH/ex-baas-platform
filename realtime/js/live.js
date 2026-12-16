@@ -59,9 +59,12 @@
       r.u = r.n ? r.chg / r.n : null;
       return r;
     });
-    const sum = k => rows.reduce((x, r) => x + (r[k] || 0), 0);
+    /* 전국 합계 : 정상 회차에는 이번 회차에 응답한 충전기만 합계함. 응답이 없어 추정값을 넣은 휴게소는 빼고 그 수를 따로 둠 */
+    const fail = V.status !== 'ok', base = fail ? rows : rows.filter(r => !r.est);
+    const sum = k => base.reduce((x, r) => x + (r[k] || 0), 0);
     const now = V.hist[V.hist.length - 1];
-    return {V, t0: toDate(V.slot), rows, fail: V.status !== 'ok', nat: {n: sum('n'), chg: sum('chg'), free: sum('free'), etc: sum('etc'), u: now.u, cal: now.cal}};
+    return {V, t0: toDate(V.slot), rows, fail, nat: {n: sum('n'), chg: sum('chg'), free: sum('free'), etc: sum('etc'), u: now.u, cal: now.cal,
+      est: fail ? 0 : rows.length - base.length}};
   }
 
   function render() {
@@ -87,8 +90,8 @@
 
     const full = cur.rows.filter(r => r.n > 0 && r.free === 0).length, tag = fail ? '(추정)' : '';
     $('#lv-kpi').innerHTML =
-      U.kpi('충전 중' + tag, nf(nat.chg), '기', (fail ? '분석 대상 ' : '응답 충전기 ') + nf(nat.n) + '기 기준') +
-      U.kpi('충전 대기(이용 가능)', fail ? '' : nf(nat.free), fail ? '' : '기', fail ? '수집 오류 회차에는 산정하지 않음' : '전체의 ' + pc(nat.n ? nat.free / nat.n : null)) +
+      U.kpi('충전 중' + tag, nf(nat.chg), '기', (fail ? '분석 대상 ' : '응답 충전기 ') + nf(nat.n) + '기 기준' + (nat.est ? ', 응답이 없어 추정한 ' + nf(nat.est) + '개소 제외' : '')) +
+      U.kpi('충전 대기(이용 가능)', fail ? '' : nf(nat.free), fail ? '' : '기', fail ? '수집 오류 회차에는 산정하지 않음' : '응답 충전기의 ' + pc(nat.n ? nat.free / nat.n : null)) +
       U.kpi('그 밖의 상태', fail ? '' : nf(nat.etc), fail ? '' : '기', fail ? '수집 오류 회차에는 산정하지 않음' : '통신 이상, 운영 중지, 점검 중, 상태 미확인') +
       U.kpi('전국 이용률' + tag, nf(nat.u * 100, 1), '%', '같은 요일 유형·시각의 달력 기준 ' + pc(nat.cal), true) +
       U.kpi('이용 가능 충전기 0기', fail ? '' : nf(full), fail ? '' : '개소', fail ? '수집 오류 회차에는 산정하지 않음' : '충전 대기 상태의 충전기가 없는 휴게소', true);
