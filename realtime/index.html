@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!--
+  ex-BaaS 통합 플랫폼 실시간판 첫 화면
+  이 파일은 tools\make_index.py 가 오프라인판 index.html 로부터 만든 것이므로 직접 고치지 않음.
+  실시간판은 같은 위치에 있는 offline 폴더의 파일을 불러 쓰므로 offline 폴더와 함께 두어야 함.
+  수집 자료는 collect.py 가 data\live.js 에 쓰며, 화면은 1분마다 이 파일을 다시 읽음.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ex-BaaS 통합 플랫폼</title>
+<link rel="stylesheet" href="../offline/assets/leaflet.css">
+<link rel="stylesheet" href="../offline/assets/style.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div>
+      <h1 id="h-title">ex-BaaS 통합 플랫폼</h1>
+      <div class="sub" id="h-sub"></div>
+    </div>
+    <div class="meta">
+      <div>관측 기간 <span id="m-period"></span></div>
+      <div>분석 대상 <span id="m-scope"></span><span class="badge" id="h-edition"></span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tabs-in">
+    <div class="tab" data-p="p-live">실시간 현황</div>
+    <div class="tab" data-p="p-ov">현황 진단</div>
+    <div class="tab" data-p="p-user">이용자 모델</div>
+    <div class="tab" data-p="p-ops">운영자 모델</div>
+    <div class="tab" data-p="p-pol">정책가 모델</div>
+    <div class="tab" data-p="p-mth">방법 및 가정</div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+
+  <!-- 0. 실시간 현황(실시간판 전용) -->
+  <section class="page" id="p-live">
+    <div class="page-h"><h2>실시간 현황</h2><span class="desc">수집 시점의 휴게소별 급속충전기 상태와 3시간 이내 이용률 단기 예측</span></div>
+    <div class="card"><div class="msg" id="lv-status"></div></div>
+    <div id="lv-body">
+      <div class="grid g-5 mt" id="lv-kpi"></div>
+      <div class="grid g-map mt">
+        <div class="card">
+          <h3>휴게소별 현재 이용률</h3>
+          <div class="cap">이용률은 응답 충전기 가운데 충전 중인 충전기의 비율임. 수집 오류 회차에는 추정값을 표시함</div>
+          <div class="legend" id="lv-map-lg"></div>
+          <div id="lv-map"></div>
+          <div class="hint">점을 누르면 운영자 모델에서 해당 휴게소의 상세 진단을 확인할 수 있음</div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>전국 이용률 추이와 단기 예측</h3>
+            <div class="cap">224개 휴게소 전체, 최근 12시간의 회차별 이용률과 수집 시점 이후 3시간 예측</div>
+            <div class="legend" id="lv-chart-lg"></div>
+            <div id="lv-chart"></div>
+          </div>
+          <div class="card mt">
+            <h3>전국 이용률 단기 예측</h3>
+            <div class="cap" id="lv-fc-cap"></div>
+            <div class="tbl-wrap"><table class="tbl" id="lv-fc"></table></div>
+          </div>
+        </div>
+      </div>
+      <div class="card mt">
+        <div class="card-h"><h3>휴게소별 현재 상태</h3><div><span class="cap" id="lv-count"></span> <button class="btn" id="lv-csv">CSV 내려받기</button></div></div>
+        <div class="ops-ctl">
+          <div class="ctl"><label for="lv-hq">본부</label><select id="lv-hq"></select></div>
+          <div class="ctl"><label for="lv-q">휴게소 검색</label><input type="text" id="lv-q" placeholder="휴게소명 입력"></div>
+        </div>
+        <div class="cap">충전기 수의 단위는 기임. 열 제목을 누르면 정렬되며, 행을 누르면 운영자 모델에서 해당 휴게소를 엶</div>
+        <div class="tbl-wrap" style="max-height:560px"><table class="tbl" id="lv-tbl"></table></div>
+      </div>
+      <div class="card mt"><div class="hint" id="lv-note" style="font-size:13px;line-height:1.7"></div></div>
+    </div>
+  </section>
+
+  <!-- 1. 현황 진단 -->
+  <section class="page" id="p-ov">
+    <div class="page-h"><h2>현황 진단</h2><span class="desc">관측 기간의 급속충전기 이용 실적과 현행 설비 기준 첨두 대기 수준</span></div>
+    <div class="grid g-5" id="ov-kpi"></div>
+    <div class="grid g-map mt">
+      <div class="card">
+        <div class="card-h">
+          <h3>휴게소별 첨두 평균 대기</h3>
+          <div class="seg seg-sm" id="ov-dt">
+            <button data-v="all" class="on">관측 평균</button><button data-v="평일">평일</button><button data-v="주말·공휴일">주말·공휴일</button>
+          </div>
+        </div>
+        <div class="cap" id="ov-map-cap"></div>
+        <div class="legend" id="ov-map-lg"></div>
+        <div id="ov-map"></div>
+        <div class="hint">점을 누르면 운영자 모델에서 해당 휴게소의 상세 진단을 확인할 수 있음</div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>요일 유형별 시간대별 충전기 이용률</h3>
+          <div class="cap">224개 휴게소 전체, 30분 단위 평균 이용률(충전 중인 충전기의 비율)</div>
+          <div class="legend" id="ov-prof-lg"></div>
+          <div id="ov-prof"></div>
+        </div>
+        <div class="card mt">
+          <h3>요일 유형별 이용 실적</h3>
+          <div class="cap">관측 기간 일평균 기준</div>
+          <div class="tbl-wrap"><table class="tbl" id="ov-dtbl"></table></div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt">
+      <div class="card-h">
+        <h3>요일별 세부 현황</h3>
+        <div class="seg seg-sm" id="ov-wd"></div>
+      </div>
+      <div class="cap">월~금은 공휴일·명절이 아닌 날, 공휴일은 월~금 가운데 공휴일·명절인 날임. 요일별 값은 관측 실적이며, 예측에는 요일 유형(평일, 주말·공휴일)의 이용 형태를 적용함</div>
+      <div class="grid g-2">
+        <div><div class="tbl-wrap"><table class="tbl" id="ov-wtbl"></table></div></div>
+        <div>
+          <div class="legend" id="ov-wprof-lg"></div>
+          <div id="ov-wprof"></div>
+          <div class="hint" id="ov-wd-msg"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt">
+      <h3>날짜별 충전 건수</h3>
+      <div class="cap">224개 휴게소 전체의 일별 충전 건수. 주말·공휴일은 배경색, 위 표에서 선택한 요일의 날짜는 점으로 표시함. 가로축 날짜는 월요일임</div>
+      <div class="legend" id="ov-daily-lg"></div>
+      <div id="ov-daily"></div>
+      <div class="hint" id="ov-daily-hint">수집이 누락된 시각이 있는 날은 충전 건수가 실제보다 적게 집계되므로 말풍선의 수집 회차(30분 단위, 하루 48회)를 함께 확인할 것</div>
+    </div>
+    <div class="card mt"><div class="msg" id="ov-msg"></div></div>
+  </section>
+
+  <!-- 2. 이용자 모델 -->
+  <section class="page" id="p-user">
+    <div class="page-h"><h2>이용자 모델</h2><span class="desc">방문 예정 일시의 휴게소 충전기 이용률과 평균 대기시간 예측</span></div>
+    <div class="grid g-side">
+      <div class="card ctl-panel">
+        <div class="ctl-t">예측 조건</div>
+        <div class="ctl"><label for="u-route">노선</label><select id="u-route"></select></div>
+        <div class="ctl"><label for="u-site">휴게소</label><select id="u-site"></select></div>
+        <div class="ctl"><label for="u-date">방문 예정일</label><input type="date" id="u-date"></div>
+        <div class="ctl"><label for="u-time">방문 예정 시각</label><select id="u-time"></select></div>
+        <div class="ctl">
+          <span class="lbl">요일 유형</span>
+          <div class="seg" id="u-dt"><button data-v="auto" class="on">자동 판정</button><button data-v="평일">평일</button><button data-v="주말·공휴일">주말·공휴일</button></div>
+          <div class="hint" id="u-dtinfo"></div>
+        </div>
+        <div class="ctl">
+          <span class="lbl">수요 전망</span>
+          <div class="seg" id="u-gr"><button data-v="none" class="on">관측 기준</button><button data-v="보수">보수</button><button data-v="중립">중립</button><button data-v="긍정">긍정</button></div>
+          <div class="hint" id="u-grinfo"></div>
+        </div>
+      </div>
+      <div>
+        <div class="grid g-4" id="u-kpi"></div>
+        <div class="card mt">
+          <h3 id="u-title"></h3>
+          <div class="cap" id="u-cap"></div>
+          <div class="legend" id="u-lg"></div>
+          <div id="u-chart"></div>
+          <div class="legend" id="u-strip-lg"></div>
+        </div>
+        <div class="card mt">
+          <h3>동일 노선·방향 인근 휴게소 비교</h3>
+          <div class="cap" id="u-alt-cap"></div>
+          <div class="tbl-wrap"><table class="tbl" id="u-alt"></table></div>
+        </div>
+        <div class="hint mt" id="u-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 운영자 모델 -->
+  <section class="page" id="p-ops">
+    <div class="page-h"><h2>운영자 모델</h2><span class="desc">휴게소별 충전기 운영 상태 진단과 증설 소요 산정</span></div>
+    <div class="card">
+      <div class="ops-ctl">
+        <div class="ctl"><label for="o-hq">본부</label><select id="o-hq"></select></div>
+        <div class="ctl"><label for="o-route">노선</label><select id="o-route"></select></div>
+        <div class="ctl"><label for="o-band">대기 구간</label><select id="o-band"></select></div>
+        <div class="ctl"><label for="o-q">휴게소 검색</label><input type="text" id="o-q" placeholder="휴게소명 입력"></div>
+        <div class="ctl"><label for="o-dt">설계 요일 유형</label><select id="o-dt"></select></div>
+        <div class="ctl"><label for="o-g">수요 증가율 <span class="val" id="o-gv"></span></label><input type="range" id="o-g" min="0" max="100" step="1" value="0"><div class="hint" id="o-fc"></div></div>
+        <div class="ctl"><label for="o-w">허용 대기 기준</label><select id="o-w"></select></div>
+      </div>
+    </div>
+    <div class="grid g-ops mt">
+      <div class="card">
+        <div class="card-h"><h3>휴게소별 진단표</h3><div><span class="cap" id="o-count"></span> <button class="btn" id="o-csv">CSV 내려받기</button></div></div>
+        <div class="cap">충전기·필요 기수·증설 소요의 단위는 기임. 열 제목을 누르면 정렬되며, 행을 누르면 오른쪽에 상세 진단이 표시됨</div>
+        <div class="tbl-wrap tall"><table class="tbl" id="o-tbl"></table></div>
+      </div>
+      <div class="card" id="o-detail"></div>
+    </div>
+  </section>
+
+  <!-- 4. 정책가 모델 -->
+  <section class="page" id="p-pol">
+    <div class="page-h"><h2>정책가 모델</h2><span class="desc">전기차 보급과 교체형 전기차 수요 전망 시나리오에 따른 충전기·교환소 소요 산정</span></div>
+    <div class="grid g-side">
+      <div class="card ctl-panel">
+        <div class="ctl-t">수요 조건</div>
+        <div class="ctl">
+          <span class="lbl">수요 조건 설정</span>
+          <div class="seg" id="p-dm"><button data-v="reg" class="on">시나리오 전망</button><button data-v="dir">증가율 직접 입력</button></div>
+        </div>
+        <div id="p-dm-reg">
+          <div class="ctl"><span class="lbl">수요 전망 시나리오</span><div class="seg" id="p-rs"><button data-v="보수">보수</button><button data-v="중립">중립</button><button data-v="긍정">긍정</button></div></div>
+          <div class="ctl"><span class="lbl">시나리오 범위</span><div class="seg" id="p-rb"><button data-v="하한">하한</button><button data-v="상한">상한</button></div></div>
+          <div class="ctl"><label for="p-year">목표 연도(연말 기준)</label><select id="p-year"></select></div>
+        </div>
+        <div id="p-dm-dir" style="display:none">
+          <div class="ctl"><label for="p-g">관측 기간 대비 수요 증가율 <span class="val" id="p-gv"></span></label><input type="range" id="p-g" min="0" max="300" step="1" value="0"></div>
+        </div>
+        <div class="hint" id="p-dminfo"></div>
+        <div class="ctl mt"><label for="p-dt">설계 요일 유형</label><select id="p-dt"></select></div>
+        <div class="ctl"><label for="p-month">설계 시점</label><select id="p-month"></select></div>
+        <div class="ctl"><label for="p-w">허용 대기 기준</label><select id="p-w"></select></div>
+        <div class="ctl-t">교환소 조건</div>
+        <div class="ctl" id="p-sm-box">
+          <span class="lbl">교환 비율 설정</span>
+          <div class="seg" id="p-sm"><button data-v="scenario" class="on">시나리오 전망</button><button data-v="uniform">단일 교환 비율</button></div>
+        </div>
+        <div class="hint" id="p-sminfo"></div>
+        <div id="p-sm-uni" class="ctl" style="display:none"><label for="p-su">단일 교환 비율 <span class="val" id="p-suv"></span></label><input type="range" id="p-su" min="0" max="100" step="1"></div>
+        <div class="ctl">
+          <span class="lbl">교환소 배치 규칙</span>
+          <div class="seg" id="p-rule"><button data-v="policy" class="on">정책 목표형</button><button data-v="all">전면 배치</button></div>
+        </div>
+        <div class="ctl" id="p-th-box"><label for="p-th">배치 기준(첨두 교환 수요)</label><select id="p-th"></select></div>
+        <button class="btn" id="p-reset">기본값 복원</button>
+      </div>
+      <div>
+        <div class="grid g-3" id="p-kpi"></div>
+        <div class="card mt"><div class="msg" id="p-msg"></div></div>
+        <div class="card mt">
+          <h3>교환 비율별 설비 소요</h3>
+          <div class="cap" id="p-sw-cap"></div>
+          <div class="grid g-3">
+            <div><h4 class="sub-h">추가 충전기(기)</h4><div class="legend" id="p-sw1-lg"></div><div id="p-sw1"></div></div>
+            <div><h4 class="sub-h">교환소와 교환 베이(개소, 기)</h4><div class="legend" id="p-sw2-lg"></div><div id="p-sw2"></div></div>
+            <div><h4 class="sub-h">추가 수전 용량(MW)</h4><div class="legend" id="p-sw3-lg"></div><div id="p-sw3"></div></div>
+          </div>
+          <div class="hint" id="p-sw-hint"></div>
+        </div>
+        <div class="grid g-2 mt">
+          <div class="card">
+            <h3>전기차 등록대수 전망</h3>
+            <div class="cap">월별 실적과 시나리오별 전망 범위(만 대). 굵은 선은 상한, 가는 선은 하한임. 실적은 특수차를 포함한 등록현황 합계이고, 전망은 승용·승합·화물 합계(특수차 제외)임</div>
+            <div class="legend" id="p-reg-lg"></div>
+            <div id="p-reg"></div>
+          </div>
+          <div class="card">
+            <h3>교환 비율 전망</h3>
+            <div class="cap">휴게소 충전·교환 이용 중 배터리 교환의 비율(%). 굵은 선은 상한, 가는 선은 하한임</div>
+            <div class="legend" id="p-sr-lg"></div>
+            <div id="p-sr"></div>
+          </div>
+        </div>
+        <div class="card mt">
+          <div class="card-h"><h3>휴게소별 산정 결과</h3><div><span class="cap" id="p-count"></span> <button class="btn" id="p-csv">CSV 내려받기</button></div></div>
+          <div class="cap">충전기 증설이 필요하거나 교환소가 설치되는 휴게소이며, 교환 베이가 표시된 휴게소가 교환소 설치 대상임. 현행 설비 시 첨두 대기는 선택한 수요 조건에서 기존 충전기만 둘 때의 평균 대기임. 단위는 충전기·교환 베이 기, 교환 배터리 개, 첨두 교환 수요 회/시임</div>
+          <div class="tbl-wrap tall"><table class="tbl" id="p-tbl"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 방법 및 가정 -->
+  <section class="page" id="p-mth">
+    <div class="page-h"><h2>방법 및 가정</h2><span class="desc">플랫폼 산정식, 적용 상수, 검증 결과와 해석상 유의사항</span></div>
+    <div class="grid g-2 method" id="mth"></div>
+  </section>
+
+</main>
+
+<div id="tip"></div>
+<footer class="foot" id="foot"></footer>
+
+<!-- 자료 -->
+<script src="../offline/data/data.js"></script>
+<script src="../offline/data/geo.js"></script>
+<!-- 설정, 계산, 공통 도구 -->
+<script src="../offline/js/config.js"></script>
+<script src="js/live_config.js"></script>
+<script src="../offline/js/engine.js"></script>
+<script src="../offline/js/ui.js"></script>
+<script src="../offline/js/leaflet.js"></script>
+<script src="../offline/js/charts.js"></script>
+<!-- 화면 -->
+<script src="../offline/js/pages/overview.js"></script>
+<script src="../offline/js/pages/user.js"></script>
+<script src="../offline/js/pages/operator.js"></script>
+<script src="../offline/js/pages/policy.js"></script>
+<script src="../offline/js/pages/method.js"></script>
+<script src="data/live.js"></script>
+<script src="js/live.js"></script>
+<script src="../offline/js/main.js"></script>
+</body>
+</html>
