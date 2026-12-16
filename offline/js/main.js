@@ -32,7 +32,8 @@
   function start() {
     const C = B.C;
     document.title = C.TITLE;
-    U.$('#h-title').textContent = C.TITLE;
+    /* 머리말의 「ex-BaaS」 글자는 심볼과 함께 index.html 에 고정되어 있으므로, 제목에서 그 뒤의 이름(통합 플랫폼)만 씀 */
+    U.$('#h-title').textContent = C.TITLE.replace(/^ex-BaaS\s*/, '') || C.TITLE;
     U.$('#h-sub').textContent = C.SUBTITLE;
     U.$('#h-edition').textContent = C.EDITION;
     U.$('#m-period').textContent = D.meta.period;

@@ -1,3 +1,5 @@
+<img src="offline/assets/logo.svg" width="56" alt="ex-BaaS 심볼">
+
 # ex-BaaS 통합 플랫폼
 
 「전기차 시대 배터리 순환체계에 따른 고속도로 인프라 활용전략 수립 연구」의 고속도로 휴게소 충전·배터리 교환 수요 예측 및 인프라 계획 지원 화면임.
