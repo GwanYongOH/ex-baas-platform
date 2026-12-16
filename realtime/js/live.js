@@ -95,8 +95,8 @@
 
     /* 지도 */
     const cnt = L.bands.map(b => cur.rows.filter(r => bandOf(r.u) === b).length), nod = cur.rows.filter(r => r.u == null).length;
-    $('#lv-map-lg').innerHTML = U.legend(L.bands.map((b, i) => ({label: b.label + ' ' + cnt[i] + '개소', color: b.color, type: 'dot'}))
-      .concat(nod ? [{label: '자료 없음 ' + nod + '개소', color: L.noDataColor, type: 'dot'}] : []));
+    $('#lv-map-lg').innerHTML = U.legend(L.bands.map((b, i) => ({label: b.label + ' ' + cnt[i] + '개소', color: b.color, type: 'ev'}))
+      .concat(nod ? [{label: '자료 없음 ' + nod + '개소', color: L.noDataColor, type: 'ev'}] : []));
     drawMap();
 
     chart();

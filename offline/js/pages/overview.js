@@ -62,7 +62,7 @@
     C.BANDS.forEach(b => { cnt[b] = 0; });
     res.rows.forEach(r => { cnt[r.band]++; });
     $('#ov-map-cap').textContent = '현행 충전기 수 기준, 겨울 첨두(전국 계절지수)의 첨두 시간대 평균 대기(' + C.DAYTYPE_LABEL[st.dt] + ' 이용 형태)';
-    $('#ov-map-lg').innerHTML = U.legend(C.BANDS.map(b => ({label: b + ' ' + cnt[b] + '개소', color: C.BAND_COLOR[b], type: 'dot'})));
+    $('#ov-map-lg').innerHTML = U.legend(C.BANDS.map(b => ({label: b + ' ' + cnt[b] + '개소', color: C.BAND_COLOR[b], type: 'ev'})));
     st.res = res;
     drawMap();
     renderHq();

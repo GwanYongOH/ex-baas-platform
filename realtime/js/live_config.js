@@ -18,10 +18,10 @@
 
     /* 현재 이용률 구간(지도와 표의 색). from 이상이면 해당 구간 */
     bands: [
-      {from: 0.75, label: '75% 이상', color: '#104281'},
-      {from: 0.50, label: '50~75%', color: '#256abf'},
-      {from: 0.25, label: '25~50%', color: '#3987e5'},
-      {from: 0, label: '25% 미만', color: '#86b6ef'}
+      {from: 0.75, label: '75% 이상', color: '#0b4752'},
+      {from: 0.50, label: '50~75%', color: '#0f7d76'},
+      {from: 0.25, label: '25~50%', color: '#2aa58a'},
+      {from: 0, label: '25% 미만', color: '#6ccbb0'}
     ],
     noDataColor: '#b8bec6',       // 자료가 없는 휴게소
     fillColor: '#9a7bd1'          // 추이 그림에서 대체(보간·추정) 회차의 색

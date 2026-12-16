@@ -71,9 +71,10 @@
     return '<div class="kpi' + (alt ? ' alt' : '') + '"><div class="kpi-l">' + label + '</div><div class="kpi-v">' + value +
       (unit ? '<small>' + unit + '</small>' : '') + '</div>' + (note ? '<div class="kpi-n">' + note + '</div>' : '') + '</div>';
   };
-  /* 범례 항목 : {label, color, type} type 은 line, dash, dot, ring(빈 원), 없음(사각형) */
+  /* 범례 항목 : {label, color, type} type 은 line, dash, dot, ring(빈 원), ev(지도의 충전기 모양), 없음(사각형) */
   U.legend = function (items) {
     return items.map(it => {
+      if (it.type === 'ev' && B.CH && B.CH.evShape) return '<span><svg class="ev-lg" viewBox="0 0 20 24">' + B.CH.evShape(it.color) + '</svg>' + it.label + '</span>';
       const cls = it.type === 'line' || it.type === 'dash' ? 'ln' : it.type === 'dot' || it.type === 'ring' ? 'dot' : '';
       const bg = it.type === 'dash' ? 'repeating-linear-gradient(90deg,' + it.color + ' 0 4px,transparent 4px 7px)' : it.color;
       const st = it.type === 'ring' ? 'background:transparent;border:1.8px solid ' + it.color + ';box-sizing:border-box' : 'background:' + bg;

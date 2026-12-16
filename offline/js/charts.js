@@ -150,6 +150,18 @@
     return {W, Hmax, k, sc, ox: (W - mw) / 2, oy: pad, Ht: (GB.lat1 - GB.lat0) * sc + 2 * pad};
   }
 
+  /* 휴게소 표시 : 전기차 충전기 모양(충전기 몸체, 받침, 번개 표시, 충전 케이블). 그림 틀은 가로 20, 세로 24이며 받침 가운데 아래가 휴게소 위치임
+   * 바탕색은 구간 색, 테두리는 흰색(선택한 휴게소는 검은색) */
+  const EV = {w: 20, h: 24, size: 17, sizeSel: 25};
+  function evShape(color, sel) {
+    const o = sel ? '#1a1a1a' : '#ffffff';
+    return '<path d="M15.2 8.2h1.6a1.6 1.6 0 0 1 1.6 1.6v6.4a1.4 1.4 0 0 1-2.8 0v-2.6" fill="none" stroke="' + color + '" stroke-width="1.7" stroke-linecap="round"/>' +
+      '<rect x="2" y="1.2" width="13.2" height="19.6" rx="2.6" fill="' + color + '" stroke="' + o + '" stroke-width="' + (sel ? 1.8 : 1.4) + '"/>' +
+      '<rect x="0.8" y="20" width="15.6" height="3.2" rx="1.2" fill="' + color + '" stroke="' + o + '" stroke-width="1.2"/>' +
+      '<path d="M9.6 4L5.4 11.6H8.4L7.4 17.4L12 9.6H9L9.6 4Z" fill="#ffffff"/>';
+  }
+  CH.evShape = evShape;
+
   /* 대기가 긴 휴게소가 위에 보이도록 구간 순서대로 정렬하고, 선택한 휴게소는 맨 위에 그림 */
   function drawOrder(rows, cfg) {
     const ord = cfg.order || (r => C.BANDS.indexOf(r.band));
@@ -182,9 +194,10 @@
     pc.sido.forEach(d => svg('path', {d, fill: '#e6eaef', stroke: '#ffffff', 'stroke-width': 1.1}, root));
     svg('path', {d: pc.hw, fill: 'none', stroke: '#aab3be', 'stroke-width': 1, 'stroke-linecap': 'round'}, root);
     for (const r of drawOrder(rows, cfg)) {
-      const p = P(r.site.lng, r.site.lat), sel = cfg.selected === r.site.name;
-      const c = svg('circle', {cx: p[0], cy: p[1], r: sel ? 7 : 4.6, fill: col(r), stroke: sel ? '#1a1a1a' : '#ffffff',
-        'stroke-width': sel ? 2 : 1.2, style: 'cursor:pointer'}, root);
+      const p = P(r.site.lng, r.site.lat), sel = cfg.selected === r.site.name, h = sel ? EV.sizeSel : EV.size, k = h / EV.h;
+      const c = svg('g', {transform: 'translate(' + (p[0] - 8.6 * k).toFixed(1) + ',' + (p[1] - 23.2 * k).toFixed(1) + ') scale(' + k.toFixed(3) + ')',
+        style: 'cursor:pointer', class: 'ev-g'}, root);
+      c.innerHTML = evShape(col(r), sel);
       c.addEventListener('mousemove', ev => U.showTip(cfg.tip(r), ev));
       c.addEventListener('mouseleave', U.hideTip);
       if (cfg.onClick) c.addEventListener('click', () => { U.hideTip(); cfg.onClick(r.site); });
@@ -278,11 +291,14 @@
       m.invalidateSize(false);
     }
     const col = colorOf(cfg);
+    let n = 0;
     host._dots.clearLayers();
     for (const r of drawOrder(rows, cfg)) {
       const sel = cfg.selected === r.site.name;
-      const c = LF.circleMarker([r.site.lat, r.site.lng], {radius: sel ? 7 : 4.6, fillColor: col(r), fillOpacity: 1,
-        color: sel ? '#1a1a1a' : '#ffffff', weight: sel ? 2 : 1.2, bubblingMouseEvents: false}).addTo(host._dots);
+      const h = sel ? EV.sizeSel : EV.size, w = h * EV.w / EV.h, k = h / EV.h;
+      const icon = LF.divIcon({className: 'ev-pin', iconSize: [w, h], iconAnchor: [8.6 * k, 23.2 * k],
+        html: '<svg xmlns="http://www.w3.org/2000/svg" width="' + w.toFixed(1) + '" height="' + h + '" viewBox="0 0 20 24">' + evShape(col(r), sel) + '</svg>'});
+      const c = LF.marker([r.site.lat, r.site.lng], {icon, keyboard: false, bubblingMouseEvents: false, zIndexOffset: sel ? 1e6 : 1000 * n++}).addTo(host._dots);
       c.on('mousemove', e => U.showTip(cfg.tip(r), e.originalEvent));
       c.on('mouseout', U.hideTip);
       if (cfg.onClick) c.on('click', () => { U.hideTip(); cfg.onClick(r.site); });

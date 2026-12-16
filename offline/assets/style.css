@@ -3,22 +3,22 @@
 :root {
   --f-base: "KoPubWorld돋움체 Medium", "KoPubWorldDotum Medium", "KoPubWorld돋움체", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
   --f-bold: "KoPubWorld돋움체 Bold", "KoPubWorldDotum Bold", "KoPubWorld돋움체", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
-  --navy: #1f4e79;
-  --navy-d: #163a5c;
+  --navy: #12657a;
+  --navy-d: #0b3c4d;
   --blue: #226fc4;
   --teal: #14a2a2;
   --ink: #1a1a1a;
   --ink-2: #262626;
   --ink-3: #595959;
   --ink-4: #7a7f87;
-  --brand: #0f2f57;   /* 심볼, 탭 막대, 표 머리 윗선 */
-  --accent: #e9a23b;  /* 선택한 탭, 강조 지표 표식(심볼의 차선 색) */
+  --brand: #0b3c4d;   /* 심볼 바탕, 탭 막대, 표 머리 윗선(짙은 청록) */
+  --accent: #1fbf8f;  /* 선택한 탭, 강조 지표 표식(심볼의 차선 색, 전기 녹색) */
   --line: #d9dee5;
   --grid: #e9edf1;
   --surface: #ffffff;
   --bg: #f3f5f8;
-  --soft: #edf3f9;
-  --s1: #2a78d6;   /* 평일 */
+  --soft: #e8f4f2;
+  --s1: #1384a8;   /* 평일 */
   --s2: #eb6834;   /* 주말·공휴일 */
   --s3: #1baf7a;   /* 명절 연휴 */
   --crit: #d03b3b;
@@ -47,7 +47,7 @@ b, strong, h1, h2, h3, h4, th, .kpi-v, .tab.on { font-family: var(--f-bold); fon
 /* 탭 막대 */
 .tabs { background: var(--brand); position: sticky; top: 0; z-index: 20; }
 .tabs-in { max-width: 1480px; margin: 0 auto; padding: 0 16px; display: flex; }
-.tab { padding: 12px 20px 9px; font-size: 14px; color: #c3d0df; cursor: pointer; border-bottom: 3px solid transparent; user-select: none; }
+.tab { padding: 12px 20px 9px; font-size: 14px; color: #b7cfd5; cursor: pointer; border-bottom: 3px solid transparent; user-select: none; }
 .tab:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 .tab.on { color: #fff; border-bottom-color: var(--accent); }
 
@@ -102,14 +102,14 @@ input[type=range] { width: 100%; accent-color: var(--navy); }
 /* 표 */
 .tbl-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 2px; }
 table.tbl { border-collapse: collapse; width: 100%; font-size: 12.8px; }
-.tbl th { background: #edf1f5; color: var(--ink); padding: 8px 7px; text-align: center; position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 12.5px;
-  box-shadow: inset 0 2px 0 var(--brand), inset 0 -1px 0 #b7c1cc; }
+.tbl th { background: #eaf2f2; color: var(--ink); padding: 8px 7px; text-align: center; position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 12.5px;
+  box-shadow: inset 0 2px 0 var(--brand), inset 0 -1px 0 #b3c5c8; }
 .tbl td { padding: 6px 7px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
 .tbl td.l { text-align: left; }
 .tbl td.c { text-align: center; }
 .tbl tbody tr:nth-child(even) td { background: #fafbfc; }
 .tbl tbody tr:hover td { background: var(--soft); cursor: pointer; }
-.tbl tbody tr.sel td { background: #e2ebf5; }
+.tbl tbody tr.sel td { background: #d9eeea; }
 .tbl th.sortable { cursor: pointer; }
 .tbl th.sortable:after { content: ""; }
 
@@ -120,7 +120,7 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 12.8px; }
 .legend i.dot { border-radius: 50%; }
 
 /* 설명 상자 */
-.msg { background: #f4f7fa; border-left: 3px solid var(--navy); padding: 12px 16px; color: var(--ink-2); font-size: 13.5px; line-height: 1.75; }
+.msg { background: #f1f7f6; border-left: 3px solid var(--navy); padding: 12px 16px; color: var(--ink-2); font-size: 13.5px; line-height: 1.75; }
 .msg b { color: var(--brand); }
 ul.dl { margin: 6px 0 0; padding-left: 18px; }
 ul.dl li { margin-bottom: 5px; }
@@ -240,11 +240,16 @@ svg text { font-family: var(--f-base); }
 /* 작은 표(정책가 모델 연도별 설비 소요), 합계 행 */
 .tbl-sm th, .tbl-sm td { padding: 6px 5px; font-size: 12px; }
 .tbl-sm td.l { white-space: normal; word-break: keep-all; }
-.tbl-sm th.on { background: #d9e4f0; color: var(--brand); }
-.tbl-sm td.on { background: #eaf1f9; font-family: var(--f-bold); color: var(--navy); }
-.tbl tr.tot td { font-family: var(--f-bold); color: var(--ink); background: #f3f6f9; border-top: 1px solid #c9d0d8; }
+.tbl-sm th.on { background: #d3eae5; color: var(--brand); }
+.tbl-sm td.on { background: #e8f4f2; font-family: var(--f-bold); color: var(--navy); }
+.tbl tr.tot td { font-family: var(--f-bold); color: var(--ink); background: #f1f6f5; border-top: 1px solid #c9d0d8; }
 
 /* 방법 및 가정 : 항목 길이가 달라 생기는 빈 칸을 줄이도록 두 단으로 흘려 배치 */
 #mth.method { display: block; column-count: 2; column-gap: 16px; }
 #mth.method > .card { display: inline-block; width: 100%; margin: 0 0 16px; break-inside: avoid; }
+
+/* 지도의 휴게소 표시(전기차 충전기 모양, js/charts.js 의 evShape) */
+.ev-pin { background: none; border: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.ev-pin svg { display: block; }
+.legend svg.ev-lg { width: 11px; height: 13px; margin-right: 5px; vertical-align: -2px; }
 
