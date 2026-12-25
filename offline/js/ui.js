@@ -135,6 +135,14 @@
   /* 8. 공통 계산 */
   B.N_SITE = D.sites.length;
   B.N_CH = D.sites.reduce((a, s) => a + s.c, 0);
+  /* 관측 기간에 충전기 수가 바뀐 휴게소의 안내 문구(바뀌지 않은 휴게소는 빈 문자열) */
+  U.stockNote = function (s) {
+    if (!s || (!s.chgStock && !s.from)) return '';
+    const d = s.from ? s.from.split('-').map(Number) : null;
+    return '이 휴게소는 관측 기간에 충전기가 ' + (s.chgStock ? s.chgStock[0] + '~' + s.chgStock[1] + '기로 바뀌었으며' : '새로 설치되었으며') +
+      (d ? '(첫 관측 ' + d[0] + '. ' + d[1] + '. ' + d[2] + '.)' : '') + ', 이용률은 현재 ' + s.c + '기를 기준으로 환산한 값임. ';
+  };
+
   /* 과업 분석의 기준 조건. 화면별 조건은 이 값을 덮어써서 씀 */
   B.BASE_OPT = {growth: 0, dayType: 'all', month: null, wmax: C.WMAX_DEFAULT, swapMode: 'scenario', swapScen: '중립',
     swapUniform: 0.16, rule: 'policy', th: M.TH0 || 3};

@@ -23,7 +23,7 @@
     U.segBind('ov-dt', v => { st.dt = v; render(); });
     if (CS) {
       const names = D.sites.map(s => s.name).filter(n => CS.sites[n]).sort((a, b) => a.localeCompare(b, 'ko'));
-      U.options($('#ov-csite'), [{v: '', t: '전체(224개소)'}].concat(names.map(n => ({v: n, t: n}))), '');
+      U.options($('#ov-csite'), [{v: '', t: '전체(' + nf(B.N_SITE) + '개소)'}].concat(names.map(n => ({v: n, t: n}))), '');
       $('#ov-csite').addEventListener('change', e => setSite(e.target.value));
     } else {
       $('#ov-chg-card').style.display = 'none';
@@ -36,7 +36,7 @@
     U.segBind('ov-wd', v => { st.wd = v; renderWeekday(); });
     if (SW) {
       const names = D.sites.map(s => s.name).filter(n => SW.sites[n]).sort((a, b) => a.localeCompare(b, 'ko'));
-      U.options($('#ov-wsite'), [{v: '', t: '전국(224개소)'}].concat(names.map(n => ({v: n, t: n}))), '');
+      U.options($('#ov-wsite'), [{v: '', t: '전국(' + nf(B.N_SITE) + '개소)'}].concat(names.map(n => ({v: n, t: n}))), '');
       $('#ov-wsite').addEventListener('change', e => setSite(e.target.value));
     } else {
       $('#ov-wsite').closest('.ctl').style.display = 'none';
@@ -93,7 +93,7 @@
     const half = B.evaluate({growth: M.halfGrowth});
     $('#ov-msg').innerHTML = '현행 설비 기준으로 겨울 첨두 시 평균 대기가 10분 이상인 휴게소는 <b>' + nf(a.waitOver) + '개소</b>이며, 이 가운데 <b>' + nf(a.problem) +
       '개소</b>는 평균 대기 30분 이상 또는 처리 불가 상태임.<br>수요가 관측 기간보다 <b>' + nf(M.halfGrowth * 100) + '%</b> 증가하면 평균 대기 30분 이상 또는 처리 불가 휴게소가 <b>' +
-      nf(half.agg.problem) + '개소</b>로 전체의 절반을 넘어섬.';
+      nf(half.agg.problem) + '개소</b>로 전체의 절반에 이름.';
   }
 
   /* 요일별 세부 현황 : 대상이 전국이면 관측 실적(충전 건수 포함), 휴게소이면 그 휴게소의 이용률(data/site_week.js) */
@@ -164,7 +164,7 @@
       Object.keys(CS.sites).forEach(k => CS.sites[k].forEach(r => { if (r[4] > 0) top.push({site: k, r, bad: r[7] + r[8]}); }));
       top.sort((a, b) => b.bad - a.bad || b.r[4] - a.r[4]);
       const n = C.OVERVIEW.chgTop || 15;
-      $('#ov-chg-name').textContent = '224개 휴게소 전체 · 분석 대상 급속충전기 ' + nf(all.n) + '기';
+      $('#ov-chg-name').textContent = nf(B.N_SITE) + '개 휴게소 전체 · 분석 대상 급속충전기 ' + nf(all.n) + '기';
       $('#ov-chg-cap').textContent = '관측 기간(' + per + ') 30분 회차 ' + nf(CS.slots) + '회 가운데 각 충전기가 응답한 회차의 상태 비율을 충전기 평균으로 나타냄. ' +
         '아래 표는 점검·운영 중지와 통신 이상·상태 미확인 비율의 합이 높은 충전기 ' + n + '기이며, 행을 누르거나 지도의 점을 누르면 해당 휴게소의 충전기별 상태가 표시됨';
       chgKpi(all, false);
@@ -182,7 +182,7 @@
     $('#ov-chg-tbl').innerHTML = U.table(head, chgRows(R, false));
     const slow = R.filter(r => r[2] === '02' || r[2] === '08' || (r[3] != null && r[3] < 50)).length;
     $('#ov-chg-note').textContent = (slow ? '이 휴게소의 분석 대상 충전기 목록에는 출력 50kW 미만 충전기 ' + slow + '기가 포함되어 있음. ' : '') + NOTE_STATE +
-      '응답 회차는 관측 기간 30분 회차 ' + nf(CS.slots) + '회 가운데 해당 충전기가 응답에 포함된 회차이며, 충전 중 비율의 충전기 평균은 지도와 표의 휴게소 이용률과 같음. 충전기 타입과 출력은 관측 기간 마지막 응답 기준임';
+      '응답 회차는 관측 기간 30분 회차 ' + nf(CS.slots) + '회 가운데 해당 충전기가 응답에 포함된 회차이며, 충전 중 비율은 충전기별 값임. ' + U.stockNote(S) + '충전기 타입과 출력은 관측 기간 마지막 응답 기준임';
   }
 
   /* 본부별 첨두 평균 대기 구간 : 지도와 같은 조건의 대기 구간별 휴게소 수 */
@@ -213,7 +213,7 @@
     const col = C.DAYTYPE_COLOR[sel.유형], typ = site ? S.prof[sel.유형] : M.profDt[sel.유형], yv = site ? sel.prof : WK.prof[sel.요일];
     const name = sel.요일 === '공휴일' ? '공휴일' : sel.요일 + '요일';
     const sign = v => (v == null ? '' : Math.abs(v) < 0.0005 ? '0.0%' : (v > 0 ? '+' : '') + nf(v * 100, 1) + '%');
-    $('#ov-wd-target').textContent = site ? site + ' · ' + S.route + ' ' + S.dir + ' · ' + S.hq + ' · 급속충전기 ' + S.c + '기' : '224개 휴게소 전체';
+    $('#ov-wd-target').textContent = site ? site + ' · ' + S.route + ' ' + S.dir + ' · ' + S.hq + ' · 급속충전기 ' + S.c + '기' : nf(B.N_SITE) + '개 휴게소 전체';
 
     /* 실적표 : 행을 누르면 해당 요일을 선택함 */
     const key = site ? '평균이용률' : '일평균세션', vmax = Math.max.apply(null, rows.map(r => r[key] || 0)) || 1;
@@ -273,7 +273,7 @@
   /* 날짜별 충전 건수(전국) */
   function dailyNat(rows, sel, col, name) {
     $('#ov-daily-h').textContent = '날짜별 충전 건수';
-    $('#ov-daily-cap').textContent = '224개 휴게소 전체의 일별 충전 건수. 주말·공휴일은 배경색, 위 표에서 선택한 요일의 날짜는 점으로 표시함. 가로축 날짜는 월요일임';
+    $('#ov-daily-cap').textContent = nf(B.N_SITE) + '개 휴게소 전체의 일별 충전 건수. 주말·공휴일은 배경색, 위 표에서 선택한 요일의 날짜는 점으로 표시함. 가로축 날짜는 월요일임';
     const dl = WK.daily, typeOf = g => (rows.find(r => r.요일 === g) || {}).유형;
     const avg = t => (D.daySummary.find(r => r.요일유형 === t) || {}).일평균세션;
     const lineCol = C.COLOR.ink3;

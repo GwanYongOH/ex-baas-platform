@@ -228,7 +228,7 @@
   /* 6-0. 휴게소를 고르지 않았을 때 : 전체 충전기 상태 구성과 바로 확인이 필요한 휴게소 목록 */
   function summary() {
     const V = cur.V, nat = cur.nat, lim = L.chipMax || 24;
-    $('#lv-site-name').textContent = '224개 휴게소 전체 · 수집 회차 ' + fmtT(cur.t0) + ' 기준';
+    $('#lv-site-name').textContent = U.nf(B.N_SITE) + '개 휴게소 전체 · 수집 회차 ' + fmtT(cur.t0) + ' 기준';
     $('#lv-site-cap').textContent = '지도의 점, 아래 목록의 휴게소명, 휴게소별 표의 행 가운데 하나를 누르면 해당 휴게소의 충전기별 현재 상태, 최근 12시간 이용률 추이, 3시간 이내 예측이 표시됨';
     if (cur.fail) {
       ['#lv-sum-lg', '#lv-sum-bar', '#lv-sum-full', '#lv-sum-etc'].forEach(q => { $(q).innerHTML = ''; });
